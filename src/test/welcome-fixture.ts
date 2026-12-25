@@ -1,0 +1,3 @@
+import type { Receipt } from '@/lib/receipt';
+
+export const sampleReceipt: Receipt = { receiptNo: 'CTC-WEB-2026-27-002-R', kind: 'reservation', paidAt: '2026-11-29T07:30:00Z', name: 'Sample Student', email: 'student@example.com', whatsapp: '+919876543210', paymentId: 'pay_SAMPLE', reference: 'CTC-COMM-20261129-ABCDE', courseTitle: 'Career Communication', total: 10000, previousPaid: 0, current: 1500, totalPaid: 1500, balance: 8500, balanceLinkUrl: 'https://rzp.io/rzp/sample', balanceDueAt: '2026-12-06T07:30:00Z' };

@@ -1,0 +1,1 @@
+ALTER POLICY "Admins read meet deliveries" ON public.webinar_meet_deliveries USING ((select public.has_role((select auth.uid()),'admin')));

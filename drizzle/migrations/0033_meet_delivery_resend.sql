@@ -1,0 +1,2 @@
+ALTER TABLE public.webinar_meet_deliveries ADD COLUMN resend boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.webinar_meet_deliveries.resend IS 'True when an administrator explicitly asked to send the Meet link again to someone who already received it.';

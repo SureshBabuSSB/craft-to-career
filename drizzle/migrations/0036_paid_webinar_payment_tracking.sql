@@ -1,0 +1,1 @@
+ALTER TABLE public.paid_webinar_registrations ADD COLUMN IF NOT EXISTS confirmation_email_sent_at timestamptz, ADD COLUMN IF NOT EXISTS email_error text;

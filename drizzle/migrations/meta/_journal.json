@@ -1,0 +1,272 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1794820694924,
+      "tag": "0000_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794852013272,
+      "tag": "0001_webinar_registrations",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794857102768,
+      "tag": "0002_webinar_shared_capacity",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794858210920,
+      "tag": "0003_webinar_signup_whatsapp_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794995815560,
+      "tag": "0004_course_enrollments",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795023197073,
+      "tag": "0005_admin_site_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795024409596,
+      "tag": "0006_editable_online_count",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795094097776,
+      "tag": "0007_hide_webinar_registration_lookups",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795094172212,
+      "tag": "0008_lock_internal_lookups",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795095593970,
+      "tag": "0009_has_role_self_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795180173042,
+      "tag": "0010_course_pricing_private_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795194201775,
+      "tag": "0011_webinar_lead_sheet_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795284727579,
+      "tag": "0012_enrollment_balance_links_and_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795341732829,
+      "tag": "0013_lock_signup_and_public_lookups",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795342026167,
+      "tag": "0014_call_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795353345901,
+      "tag": "0015_career_communication_cohort_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795355066410,
+      "tag": "0016_per_student_receipt_number",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795616292100,
+      "tag": "0017_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795717544537,
+      "tag": "0018_webinar_waitlist_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795719112805,
+      "tag": "0019_webinar_whatsapp_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795720220276,
+      "tag": "0020_webinar_duration",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795937395785,
+      "tag": "0021_enrollment_welcome_email_delivery",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795947202264,
+      "tag": "0022_admin_welcome_delivery_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796061642869,
+      "tag": "0023_homepage_webinar_selection",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796370451583,
+      "tag": "0024_lock_coupon_redemptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796580256937,
+      "tag": "0025_balance_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796974845123,
+      "tag": "0026_webinar_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797069944696,
+      "tag": "0027_private_webinar_resumes",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797666730736,
+      "tag": "0028_webinar_meet_delivery",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797666763970,
+      "tag": "0029_meet_delivery_policy_once",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797666997490,
+      "tag": "0030_meet_delivery_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797668317674,
+      "tag": "0031_webinar_update_emails",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797668388958,
+      "tag": "0032_webinar_update_policy",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797676509081,
+      "tag": "0033_meet_delivery_resend",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798043466169,
+      "tag": "0034_isolated_paid_webinar",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798046591104,
+      "tag": "0035_paid_webinar_language_badge",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798053716962,
+      "tag": "0036_paid_webinar_payment_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798059168662,
+      "tag": "0037_paid_webinar_receipts_and_meet",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+ALTER POLICY "Admins read webinar updates" ON public.webinar_update_emails USING ((select public.has_role((select auth.uid()), 'admin'::public.app_role)));

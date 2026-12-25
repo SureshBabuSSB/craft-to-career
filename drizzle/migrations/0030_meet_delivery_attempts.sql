@@ -1,0 +1,1 @@
+ALTER TABLE public.webinar_meet_deliveries ADD COLUMN attempt integer NOT NULL DEFAULT 0 CHECK(attempt>=0);
