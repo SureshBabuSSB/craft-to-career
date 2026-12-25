@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { requireWelcomeAdmin } from "./welcome-admin.server";
-import { publicPaidSettings, type PaidTrack, type PaidSettings } from "./paid-webinar";
+import { paidSeatsBreakdown, publicPaidSettings, type PaidTrack, type PaidSettings } from "./paid-webinar";
 export async function readPublicPaid(track: PaidTrack) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
@@ -59,10 +59,13 @@ export async function readPaidAdmin(
     .eq("track", track)
     .eq("payment_status", "paid");
   if (countError) throw new Error("Unable to load paid seat count.");
+  const verifiedPaidCount = paidCount ?? 0;
+  const parsed = settings as PaidSettings;
   return {
-    settings: settings as PaidSettings,
+    settings: parsed,
     rows: rows ?? [],
     total: count ?? 0,
-    seatsLeft: Math.max(0, settings.seat_capacity - (paidCount ?? 0)),
+    paidCount: verifiedPaidCount,
+    seatsLeft: paidSeatsBreakdown(parsed, verifiedPaidCount).left,
   };
 }

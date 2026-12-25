@@ -30,6 +30,21 @@ describe("isolated paid webinar rules", () => {
     expect(publicPaidSettings(settings, 3).seats_left).toBe(27);
     expect(publicPaidSettings(settings, 35).seats_left).toBe(0);
   });
+  it("applies manual offline registrations and online adjustment without exposing internal fields", () => {
+    const adjusted: PaidSettings = {
+      ...settings,
+      status: "open",
+      seat_capacity: 20,
+      offline_registered: 4,
+      online_adjustment: 2,
+    };
+    const result = publicPaidSettings(adjusted, 3, true);
+    expect(result.seats_left).toBe(11);
+    expect(result).not.toHaveProperty("offline_registered");
+    expect(result).not.toHaveProperty("online_adjustment");
+    expect(paidAction(result)).toBe("pay");
+    expect(paidAction(publicPaidSettings({ ...adjusted, offline_registered: 15 }, 3, true))).toBe("waitlist");
+  });
   it("closed and full webinars use a no-payment interest list", () => {
     expect(paidAction(publicPaidSettings(settings, 0))).toBe("waitlist");
     expect(paidAction(publicPaidSettings({ ...settings, status: "open" }, 30))).toBe("waitlist");

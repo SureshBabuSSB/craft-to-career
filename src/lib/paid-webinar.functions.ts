@@ -5,6 +5,7 @@ import {
   paidTrack,
   paidWaitlistSchema,
   paidSettingsSchema,
+  paidSeatsSchema,
   paidAction,
   type PaidStatus,
 } from "./paid-webinar";
@@ -91,11 +92,43 @@ export const savePaidWebinar = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { requireWelcomeAdmin } = await import("./welcome-admin.server");
     await requireWelcomeAdmin(context.supabase, context.userId);
+    const { offline_registered: _off, online_adjustment: _adj, ...fields } = data;
     const { error } = await context.supabase
       .from("paid_webinar_settings")
-      .update({ ...data, updated_at: new Date().toISOString() })
+      .update({ ...fields, updated_at: new Date().toISOString() })
       .eq("track", data.track);
     if (error) throw new Error("Unable to save paid webinar settings.");
+    return { saved: true };
+  });
+export const savePaidWebinarSeats = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => paidSeatsSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { requireWelcomeAdmin } = await import("./welcome-admin.server");
+    await requireWelcomeAdmin(context.supabase, context.userId);
+    if (data.status === "open") {
+      const { data: current, error: readErr } = await context.supabase
+        .from("paid_webinar_settings")
+        .select("session_start,webinar_date_label,paid_whatsapp_group_url")
+        .eq("track", data.track)
+        .single();
+      if (readErr || !current) throw new Error("Unable to check paid webinar settings.");
+      if (!current.session_start || !current.webinar_date_label || !current.paid_whatsapp_group_url) {
+        throw new Error("Set the date, start time and paid group in Paid Webinar (₹99) before opening registration.");
+      }
+    }
+    const patch = {
+      seat_capacity: data.seat_capacity,
+      offline_registered: data.offline_registered,
+      online_adjustment: data.online_adjustment,
+      ...(data.status ? { status: data.status } : {}),
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await context.supabase
+      .from("paid_webinar_settings")
+      .update(patch)
+      .eq("track", data.track);
+    if (error) throw new Error("Unable to save paid webinar seats.");
     return { saved: true };
   });
 export const getPaidAttendees = createServerFn({ method: "POST" })

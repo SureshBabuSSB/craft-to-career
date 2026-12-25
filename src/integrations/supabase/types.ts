@@ -487,6 +487,8 @@ export type Database = {
         Row: {
           core_duration_label: string
           language_badge_label: string
+          offline_registered: number
+          online_adjustment: number
           paid_whatsapp_group_url: string
           qa_label: string
           seat_capacity: number
@@ -502,6 +504,8 @@ export type Database = {
         Insert: {
           core_duration_label?: string
           language_badge_label?: string
+          offline_registered?: number
+          online_adjustment?: number
           paid_whatsapp_group_url?: string
           qa_label?: string
           seat_capacity?: number
@@ -516,6 +520,8 @@ export type Database = {
         Update: {
           core_duration_label?: string
           language_badge_label?: string
+          offline_registered?: number
+          online_adjustment?: number
           paid_whatsapp_group_url?: string
           qa_label?: string
           seat_capacity?: number

@@ -239,7 +239,7 @@ function SettingsForm({ initial, seatsLeft }: { initial: PaidSettings; seatsLeft
         Registration Open
       </label>
       <p className="text-xs text-muted-foreground">
-        {seatsLeft}/{values.seat_capacity} seats left. Paid seats are counted automatically.
+        {seatsLeft}/{values.seat_capacity} seats left (including manual seat adjustments in Webinar seats).
       </p>
       <label className="block text-xs" htmlFor={`${id}-price`}>
         Ticket Price (₹)

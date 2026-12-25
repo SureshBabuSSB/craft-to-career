@@ -86,6 +86,8 @@ export const paidSettingsSchema = z
     core_duration_label: z.string().trim().min(1).max(60),
     qa_label: z.string().trim().max(100),
     seat_capacity: z.number().int().min(1).max(10000),
+    offline_registered: z.number().int().min(0).max(10000).optional(),
+    online_adjustment: z.number().int().min(-10000).max(10000).optional(),
     paid_whatsapp_group_url: z
       .string()
       .trim()
@@ -98,8 +100,18 @@ export const paidSettingsSchema = z
       !!(v.session_start && v.webinar_date_label && v.paid_whatsapp_group_url),
     "Set the date, start time and paid group before opening registration.",
   );
+export const paidSeatsSchema = z.object({
+  track: paidTrack,
+  seat_capacity: z.number().int().min(0).max(10000),
+  offline_registered: z.number().int().min(0).max(10000),
+  online_adjustment: z.number().int().min(-10000).max(10000),
+  status: z.enum(["open", "closed"]).optional(),
+});
 export type PaidSettings = z.infer<typeof paidSettingsSchema>;
-export type PublicPaidSettings = Omit<PaidSettings, "paid_whatsapp_group_url"> & {
+export type PublicPaidSettings = Omit<
+  PaidSettings,
+  "paid_whatsapp_group_url" | "offline_registered" | "online_adjustment"
+> & {
   seats_left: number;
   payments_ready: boolean;
 };
@@ -115,6 +127,17 @@ export type PaidStatus = {
 /** A link counts as paid only when Razorpay reports it paid for exactly the saved ticket price. */
 export function linkIsPaid(link: { status: string; amount_paid?: number }, pricePaise: number) {
   return link.status === "paid" && pricePaise > 0 && link.amount_paid === pricePaise;
+}
+/** Computes online, manual offline, total taken and remaining paid webinar seats. */
+export function paidSeatsBreakdown(
+  s: Pick<PaidSettings, "seat_capacity" | "offline_registered" | "online_adjustment">,
+  paidCount: number,
+) {
+  const online = Math.max(paidCount + (s.online_adjustment ?? 0), 0);
+  const offline = Math.max(s.offline_registered ?? 0, 0);
+  const taken = online + offline;
+  const left = Math.max(0, s.seat_capacity - taken);
+  return { online, offline, taken, left };
 }
 export function publicPaidSettings(
   s: PaidSettings,
@@ -132,7 +155,7 @@ export function publicPaidSettings(
     qa_label: s.qa_label,
     seat_capacity: s.seat_capacity,
     sunday_followup_label: s.sunday_followup_label,
-    seats_left: Math.max(0, s.seat_capacity - paidCount),
+    seats_left: paidSeatsBreakdown(s, paidCount).left,
     payments_ready: paymentsReady,
   };
 }

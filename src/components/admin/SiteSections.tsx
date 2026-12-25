@@ -2,12 +2,15 @@ import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { courseTitles, type CourseKey } from "@/data/course";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { siteSettingsQuery } from "@/lib/site";
 import { communicationCohortSchema } from "@/data/cohort";
 import { Button } from "@/components/ui/button";
 import { WHATSAPP_LINK } from "@/data/webinar";
 import { formatWebinarDuration, webinarDateParts, webinarTime } from "@/lib/site";
+import { paidSeatsBreakdown, type PaidTrack } from "@/lib/paid-webinar";
+import { getPaidWebinarAdmin, savePaidWebinarSeats } from "@/lib/paid-webinar.functions";
 
 export const field = "h-10 w-full rounded-md border border-border bg-card px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
 export const btn = "h-10 rounded-lg bg-ink px-4 text-sm font-medium text-ink-foreground hover:bg-ink-soft disabled:opacity-50";
@@ -113,33 +116,145 @@ function WebinarDetails({ lang }: { lang: Lang }) {
 }
 
 export function SeatsSection() {
+  const [kind, setKind] = useState<"free" | "paid">("free");
   const [lang, setLang] = useState<Lang>("English");
-  return <div><LangTabs lang={lang} setLang={setLang} /><SeatsDetails key={lang} lang={lang} /></div>;
+  return (
+    <div>
+      <div role="tablist" aria-label="Webinar seat type" className="mb-3 mr-3 inline-flex gap-1 rounded-lg bg-secondary p-1">
+        {([["free", "Free webinar"], ["paid", "Paid webinar (₹99)"]] as const).map(([key, label]) => (
+          <button key={key} role="tab" aria-selected={kind === key} onClick={() => setKind(key)} className={`h-8 rounded-md px-4 text-sm font-medium ${kind === key ? "bg-ink text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>{label}</button>
+        ))}
+      </div>
+      <LangTabs lang={lang} setLang={setLang} />
+      {kind === "free" ? <SeatsDetails key={`free-${lang}`} lang={lang} /> : <PaidSeatsDetails key={`paid-${lang}`} lang={lang} />}
+    </div>
+  );
+}
+
+type SeatCardProps = {
+  title: string;
+  hint: string;
+  totalSeats: number;
+  offlineRegistered: number;
+  baseOnline: number;
+  onlineAdjustment: number;
+  isOpen: boolean;
+  saving?: boolean;
+  onChangeTotal: (n: number) => void;
+  onChangeOffline: (n: number) => void;
+  onChangeAdjustment: (n: number) => void;
+  onToggleStatus: () => void;
+  onSave: () => void;
+};
+
+function SeatControlCard({ title, hint, totalSeats, offlineRegistered, baseOnline, onlineAdjustment, isOpen, saving, onChangeTotal, onChangeOffline, onChangeAdjustment, onToggleStatus, onSave }: SeatCardProps) {
+  const online = Math.max(baseOnline + onlineAdjustment, 0);
+  const taken = online + offlineRegistered;
+  const left = Math.max(totalSeats - taken, 0);
+  return (
+    <Card title={title} hint={hint}>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Stat label="Total seats" value={totalSeats} /><Stat label="Signed up online" value={online} /><Stat label="Added by hand" value={offlineRegistered} /><Stat label="Seats left" value={left} />
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <label className="text-sm">Total seats<input className={field} type="number" min={0} value={totalSeats} onChange={(e) => onChangeTotal(Number(e.target.value))} /></label>
+        <label className="text-sm">Registrations received elsewhere<input className={field} type="number" min={0} value={offlineRegistered} onChange={(e) => onChangeOffline(Number(e.target.value))} /></label>
+        <label className="text-sm">Signed up online<input className={field} type="number" min={0} value={online} onChange={(e) => onChangeAdjustment(Number(e.target.value) - baseOnline)} /></label>
+      </div>
+      {totalSeats < taken && <p className="mt-2 text-sm text-destructive">That's fewer seats than people already registered ({taken}). New sign-ups will be blocked.</p>}
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+        <span className="mr-auto text-sm">Status: <b>{isOpen ? "Open" : "Seats Full / Closed"}</b></span>
+        <button className="h-10 rounded-lg border border-border px-4 text-sm disabled:opacity-50" disabled={saving} onClick={onToggleStatus}>{isOpen ? "Set to Seats Full / Closed" : "Set to Open"}</button>
+        <button className={btn} disabled={saving} onClick={onSave}>{saving ? "Saving…" : "Save seats"}</button>
+      </div>
+    </Card>
+  );
 }
 
 function SeatsDetails({ lang }: { lang: Lang }) {
   const { s, setS, registered, save } = useSettings(lang);
   if (!s) return <p className="text-muted-foreground">Loading…</p>;
-  const online = Math.max(registered + s.online_adjustment, 0);
-  const taken = online + s.offline_registered;
-  const left = Math.max(s.seat_cap - taken, 0);
   return (
-    <Card title={`${lang} webinar seats`} hint="Each webinar has its own seats. Only a successful sign-up uses a seat. Visiting or refreshing the page never changes the count.">
-      <div className="grid gap-3 sm:grid-cols-4">
-        <Stat label="Total seats" value={s.seat_cap} /><Stat label="Signed up online" value={online} /><Stat label="Added by hand" value={s.offline_registered} /><Stat label="Seats left" value={left} />
-      </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <label className="text-sm">Total seats<input className={field} type="number" min={0} value={s.seat_cap} onChange={(e) => setS({ ...s, seat_cap: Number(e.target.value) })} /></label>
-        <label className="text-sm">Registrations received elsewhere<input className={field} type="number" min={0} value={s.offline_registered} onChange={(e) => setS({ ...s, offline_registered: Number(e.target.value) })} /></label>
-        <label className="text-sm">Signed up online<input className={field} type="number" min={0} value={online} onChange={(e) => setS({ ...s, online_adjustment: Number(e.target.value) - registered })} /></label>
-      </div>
-      {s.seat_cap < taken && <p className="mt-2 text-sm text-destructive">That's fewer seats than people already registered ({taken}). New sign-ups will be blocked.</p>}
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-        <span className="mr-auto text-sm">Status: <b>{s.registration_open ? "Open" : "Seats Full / Closed"}</b></span>
-        <button className="h-10 rounded-lg border border-border px-4 text-sm" onClick={() => s.registration_open ? confirm("Set this webinar to Seats Full / Closed?") && save({ registration_open: false }, "Webinar set to Seats Full / Closed") : save({ registration_open: true }, "Webinar opened")}>{s.registration_open ? "Set to Seats Full / Closed" : "Set to Open"}</button>
-        <button className={btn} onClick={() => save({ seat_cap: s.seat_cap, offline_registered: s.offline_registered, online_adjustment: s.online_adjustment })}>Save seats</button>
-      </div>
-    </Card>
+    <SeatControlCard
+      title={`${lang} free webinar seats`}
+      hint="Each webinar has its own seats. Only a successful sign-up uses a seat. Visiting or refreshing the page never changes the count."
+      totalSeats={s.seat_cap}
+      offlineRegistered={s.offline_registered}
+      baseOnline={registered}
+      onlineAdjustment={s.online_adjustment}
+      isOpen={s.registration_open}
+      onChangeTotal={(seat_cap) => setS({ ...s, seat_cap })}
+      onChangeOffline={(offline_registered) => setS({ ...s, offline_registered })}
+      onChangeAdjustment={(online_adjustment) => setS({ ...s, online_adjustment })}
+      onToggleStatus={() => s.registration_open ? confirm("Set this webinar to Seats Full / Closed?") && save({ registration_open: false }, "Webinar set to Seats Full / Closed") : save({ registration_open: true }, "Webinar opened")}
+      onSave={() => save({ seat_cap: s.seat_cap, offline_registered: s.offline_registered, online_adjustment: s.online_adjustment })}
+    />
+  );
+}
+
+function PaidSeatsDetails({ lang }: { lang: Lang }) {
+  const track: PaidTrack = lang === "Tamil" ? "tamil" : "english";
+  const queryClient = useQueryClient();
+  const read = useServerFn(getPaidWebinarAdmin);
+  const saveSeats = useServerFn(savePaidWebinarSeats);
+  const query = useQuery({ queryKey: ["paid-webinar-admin", "seats", track], queryFn: () => read({ data: { track, page: 0, filter: "all" } }) });
+  const [draft, setDraft] = useState<{ seat_capacity: number; offline_registered: number; online_adjustment: number; status: "open" | "closed" } | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (query.data) {
+      setDraft({
+        seat_capacity: query.data.settings.seat_capacity,
+        offline_registered: query.data.settings.offline_registered ?? 0,
+        online_adjustment: query.data.settings.online_adjustment ?? 0,
+        status: query.data.settings.status,
+      });
+    }
+  }, [query.data]);
+
+  if (query.isPending || !draft) return <p className="text-muted-foreground">Loading…</p>;
+  if (query.error) return <p className="text-sm text-destructive">{query.error.message}</p>;
+
+  const paidCount = query.data.paidCount;
+  const preview = paidSeatsBreakdown(draft, paidCount);
+  const persist = async (patch: typeof draft, msg: string) => {
+    setSaving(true);
+    try {
+      await saveSeats({ data: { track, ...patch } });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["paid-webinar-admin"] }),
+        queryClient.invalidateQueries({ queryKey: ["paid-webinar"] }),
+      ]);
+      toast.success(msg);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Unable to save paid webinar seats.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <SeatControlCard
+      title={`${lang} paid webinar (₹99) seats`}
+      hint={`Online payments are counted automatically (${paidCount} verified paid). Adjust offline registrations or online count manually — ${preview.left} seats left will show on /webinar/${track}/paid.`}
+      totalSeats={draft.seat_capacity}
+      offlineRegistered={draft.offline_registered}
+      baseOnline={paidCount}
+      onlineAdjustment={draft.online_adjustment}
+      isOpen={draft.status === "open"}
+      saving={saving}
+      onChangeTotal={(seat_capacity) => setDraft({ ...draft, seat_capacity })}
+      onChangeOffline={(offline_registered) => setDraft({ ...draft, offline_registered })}
+      onChangeAdjustment={(online_adjustment) => setDraft({ ...draft, online_adjustment })}
+      onToggleStatus={() => {
+        const nextStatus = draft.status === "open" ? "closed" : "open";
+        if (nextStatus === "closed" && !confirm("Set this paid webinar to Seats Full / Closed?")) return;
+        const next = { ...draft, status: nextStatus } as const;
+        setDraft(next);
+        void persist(next, `Paid webinar ${nextStatus === "open" ? "opened" : "set to Seats Full / Closed"}`);
+      }}
+      onSave={() => void persist(draft, "Saved")}
+    />
   );
 }
 
