@@ -46,3 +46,60 @@ export async function listWebinarAttendees(client: SupabaseClient<Database>, use
   if (updateError) throw new Error('Unable to load update statuses');
   return { currentDate: s?.webinar_date ?? null, startTime: s?.start_time ?? null, rows: data ?? [], deliveries: deliveries ?? [], updates: (updates ?? []).map(u => ({ registration_id: u.registration_id, status: u.status, subject: u.subject, created_at: u.created_at })) };
 }
+
+/** Manually adds an attendee by name and email for the active language's upcoming webinar session. */
+export async function addManualWebinarAttendee(
+  client: SupabaseClient<Database>,
+  userId: string,
+  i: { language: Lang; name: string; email: string; phone?: string | undefined },
+) {
+  await requireWelcomeAdmin(client, userId);
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { data: s, error: se } = await supabaseAdmin
+    .from('webinar_settings')
+    .select('webinar_date')
+    .eq('id', i.language === 'Tamil' ? 2 : 1)
+    .single();
+  if (se || !s?.webinar_date) throw new Error('Save the webinar date before adding attendees.');
+  const email = i.email.trim().toLowerCase();
+  const name = i.name.trim();
+  const phone = i.phone?.trim() || 'Added manually';
+  const { data: existing, error: ee } = await supabaseAdmin
+    .from('webinar_registrations')
+    .select('id, name, email, status, ad_language, webinar_date')
+    .eq('webinar_date', s.webinar_date)
+    .eq('email', email)
+    .maybeSingle();
+  if (ee) throw new Error('Unable to check existing registrations.');
+  if (existing) {
+    if ((existing.ad_language ?? 'English') !== i.language) {
+      throw new Error(`This email is already registered for ${existing.ad_language ?? 'English'} on ${s.webinar_date}.`);
+    }
+    if (existing.status !== 'Registered') {
+      const { data: promoted, error: pe } = await supabaseAdmin
+        .from('webinar_registrations')
+        .update({ status: 'Registered', name })
+        .eq('id', existing.id)
+        .select('id, name, email')
+        .single();
+      if (pe || !promoted) throw new Error('Unable to add attendee.');
+      return { row: promoted, alreadyExists: false };
+    }
+    return { row: { id: existing.id, name: existing.name, email: existing.email }, alreadyExists: true };
+  }
+  const { data: created, error: ie } = await supabaseAdmin
+    .from('webinar_registrations')
+    .insert({
+      name,
+      email,
+      phone,
+      status: 'Registered',
+      webinar_date: s.webinar_date,
+      ad_language: i.language,
+      source: 'Admin Manual',
+    })
+    .select('id, name, email')
+    .single();
+  if (ie || !created) throw new Error('Unable to add attendee.');
+  return { row: created, alreadyExists: false };
+}

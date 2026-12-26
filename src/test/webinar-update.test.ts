@@ -8,6 +8,7 @@ vi.mock('@/lib/gmail.server', () => ({gmailHeaders:mocks.headers,sendGmail:mocks
 vi.mock('@/lib/webinar-email', () => ({webinarUpdateEmail:mocks.template}));
 vi.mock('@/lib/welcome-email', () => ({emailMime:vi.fn(()=>'mime')}));
 import { sendWebinarUpdateEmails } from '@/lib/webinar-update.server';
+import { addManualWebinarAttendee } from '@/lib/webinar-email.server';
 const client = {} as SupabaseClient<Database>;
 const input = {language:'Tamil' as const,requestId:'request',ids:['selected'],subject:'Time changed',message:'The session is now at 7 PM.',cancelReminders:false,confirmed:true as const};
 const person = {id:'selected',name:'Selected',email:'person@example.com',meet_sent_at:'2026-12-19T07:00:00Z'};
@@ -56,5 +57,20 @@ describe('Explicit webinar announcements',()=>{
   it('sends nothing for unavailable selected emails',async()=>{
     reply([]);const r=await sendWebinarUpdateEmails(client,'admin',input);
     expect(r.skipped).toBe(1);expect(mocks.send).not.toHaveBeenCalled();
+  });
+});
+
+describe('Manual webinar attendee entry', () => {
+  it('adds a manual attendee for the current language session when not already listed', async () => {
+    reply({ webinar_date: '2026-12-26' });
+    reply(null);
+    reply({ id: 'new-id', name: 'Kavya', email: 'kavya@example.com' });
+    const res = await addManualWebinarAttendee(client, 'admin', { language: 'Tamil', name: 'Kavya', email: 'Kavya@Example.com' });
+    expect(res).toEqual({ row: { id: 'new-id', name: 'Kavya', email: 'kavya@example.com' }, alreadyExists: false });
+    expect(mocks.admin).toHaveBeenCalledWith(client, 'admin');
+  });
+  it('rejects adding an attendee without admin access', async () => {
+    mocks.admin.mockRejectedValue(new Error('Admin access required'));
+    await expect(addManualWebinarAttendee(client, 'visitor', { language: 'Tamil', name: 'Kavya', email: 'kavya@example.com' })).rejects.toThrow('Admin');
   });
 });

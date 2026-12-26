@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { RefreshCw, Send } from 'lucide-react';
+import { RefreshCw, Send, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { getWebinarAttendees, sendWebinarMeetLink, sendWebinarUpdate } from '@/lib/webinar-admin.functions';
+import { addWebinarAttendee, getWebinarAttendees, sendWebinarMeetLink, sendWebinarUpdate } from '@/lib/webinar-admin.functions';
 import { MEET_LINK } from '@/lib/webinar-meet';
 import { canResendMeet, deliveryEligible, formatSendTime, MEET_SELECTION_LIMIT, webinarSendTime } from '@/lib/webinar-delivery';
 
@@ -25,9 +25,13 @@ export function WebinarEmails() {
   const [cancelReminders, setCancelReminders] = useState(false);
   const [updateRequest, setUpdateRequest] = useState<string | null>(null);
   const [updateResult, setUpdateResult] = useState('');
+  const [manualName, setManualName] = useState('');
+  const [manualEmail, setManualEmail] = useState('');
+  const [addingManual, setAddingManual] = useState(false);
   const fetchList = useServerFn(getWebinarAttendees);
   const send = useServerFn(sendWebinarMeetLink);
   const sendUpdate = useServerFn(sendWebinarUpdate);
+  const addAttendee = useServerFn(addWebinarAttendee);
   const query = useQuery({ queryKey: ['admin-webinar-attendees', language], queryFn: () => fetchList({ data: { language } }) });
   useEffect(() => {
     const latest = query.data?.deliveries[0];
@@ -81,6 +85,26 @@ export function WebinarEmails() {
       setPicked(new Set());
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Sending failed'); }
     finally { setSending(false); void query.refetch(); }
+  };
+
+  const submitManual = async () => {
+    const name = manualName.trim();
+    const email = manualEmail.trim().toLowerCase();
+    if (name.length < 2) { toast.error('Enter the attendee name (at least 2 characters).'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast.error('Enter a valid email address.'); return; }
+    setAddingManual(true);
+    try {
+      const res = await addAttendee({ data: { language, name, email } });
+      setManualName('');
+      setManualEmail('');
+      await query.refetch();
+      setPicked(p => new Set(p).add(res.row.id));
+      toast.success(res.alreadyExists ? `${res.row.name} is already listed — selected` : `Added ${res.row.name} and selected`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Unable to add attendee');
+    } finally {
+      setAddingManual(false);
+    }
   };
 
   type Row = NonNullable<typeof query.data>['rows'][number];
@@ -154,6 +178,15 @@ export function WebinarEmails() {
       <p className="text-sm text-muted-foreground">{sendAt === null ? 'Save the webinar date and start time before scheduling.' : `Reminder time: ${formatSendTime(sendAt)}. After this time, sending now requires confirmation.`}</p>
       <p className="text-xs text-muted-foreground">The link and note are saved with scheduled recipients. Up to {MEET_SELECTION_LIMIT} recipients per selection. People who already received the link are not selected here. Use Resend beside their name to send it again. In Everyone, this also works for previous-date registrations using the current webinar timing.</p>
       <Button onClick={() => void submit()} disabled={sending || !selected.length || !linkOk || sendAt === null || selected.length > MEET_SELECTION_LIMIT} className="justify-self-start"><Send className="mr-1 size-4" />{sending ? 'Saving…' : `Schedule Meet link for ${selected.length} selected`}</Button>
+      <div className="mt-2 border-t border-border pt-4">
+        <p className="text-sm font-semibold">Add attendee manually</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">Add someone by name and email for this {language} webinar ({query.data?.currentDate ?? 'no date saved'}). They will be added and selected immediately.</p>
+        <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_1.2fr_auto]">
+          <input aria-label="Manual attendee name" disabled={sending || addingManual} maxLength={120} className="h-10 rounded-lg border border-border bg-background px-3 text-sm" placeholder="Full name" value={manualName} onChange={e => setManualName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void submitManual(); } }} />
+          <input aria-label="Manual attendee email" type="email" disabled={sending || addingManual} maxLength={160} className="h-10 rounded-lg border border-border bg-background px-3 text-sm" placeholder="Email address" value={manualEmail} onChange={e => setManualEmail(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void submitManual(); } }} />
+          <Button type="button" variant="outline" className="h-10" disabled={sending || addingManual || !manualName.trim() || !manualEmail.trim()} onClick={() => void submitManual()}><UserPlus className="mr-1 size-4" />{addingManual ? 'Adding…' : 'Add & select'}</Button>
+        </div>
+      </div>
     </div>}
     <div className="overflow-x-auto rounded-xl border border-border">
       <table className="w-full min-w-[640px] text-sm">

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { MEET_LINK } from './webinar-meet';
 import { MEET_SELECTION_LIMIT } from './webinar-delivery';
+import { startsLikeFormula } from './safe-values';
 
 const lang = z.enum(['English', 'Tamil']);
 
@@ -28,4 +29,17 @@ export const sendWebinarMeetLink = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     const { scheduleMeetLinks } = await import('./webinar-delivery.server');
     return scheduleMeetLinks(context.supabase, context.userId, data);
+  });
+
+export const addWebinarAttendee = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    language: lang,
+    name: z.string().trim().min(2).max(120).refine(v => !startsLikeFormula(v), 'Invalid name'),
+    email: z.string().trim().toLowerCase().email().max(160).refine(v => !startsLikeFormula(v), 'Invalid email'),
+    phone: z.string().trim().max(30).optional(),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { addManualWebinarAttendee } = await import('./webinar-email.server');
+    return addManualWebinarAttendee(context.supabase, context.userId, data);
   });
