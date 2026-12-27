@@ -7,7 +7,7 @@ export const Route = createFileRoute("/webinar_/english/paid")({
   loader: ({ context }) => context.queryClient.ensureQueryData(paidWebinarOptions("english")),
   head: () => ({
     meta: [
-      { title: "Day 2 Live AI Workshop (English) — Sunday 11:00 AM IST • ₹99 | Craft to Career" },
+      { title: "Day 2 Live AI Workshop (English): Sunday 11:00 AM IST, ₹99 | Craft to Career" },
       {
         name: "description",
         content:
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/webinar_/english/paid")({
       },
       {
         property: "og:title",
-        content: "Day 2 Live AI Workshop (English) — Sunday 11:00 AM IST • ₹99",
+        content: "Day 2 Live AI Workshop (English): Sunday 11:00 AM IST, ₹99",
       },
       {
         property: "og:description",

@@ -28,8 +28,8 @@ export function freeWebinarHead(tamil: boolean, path: string) {
     ? "Design Better. Think Better. Live Tamil Day 1 Webinar | Craft to Career"
     : "Design Better. Think Better. Live Day 1 Webinar | Craft to Career";
   const description = tamil
-    ? "Free Saturday 6:30 PM IST live session in Tamil on product thinking, human-centric UX workflows, and real-world AI — reserve your free Day 1 seat."
-    : "Free Saturday 6:30 PM IST live session in English on product thinking, human-centric UX workflows, and real-world AI — reserve your free Day 1 seat.";
+    ? "Free Saturday 6:30 PM IST live session in Tamil on product thinking, human-centric UX workflows, and real-world AI. Reserve your free Day 1 seat."
+    : "Free Saturday 6:30 PM IST live session in English on product thinking, human-centric UX workflows, and real-world AI. Reserve your free Day 1 seat.";
   const cover = tamil ? tamilCover : englishCover;
   const alt = tamil
     ? "Craft to Career live Tamil UI/UX and AI design webinar"
