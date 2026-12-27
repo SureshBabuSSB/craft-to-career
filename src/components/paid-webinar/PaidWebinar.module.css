@@ -637,9 +637,11 @@
   container-type: inline-size;
   min-height: 184px;
   padding: 18px;
-  border: 1px solid #f3eae1;
+  border: 1px solid #ede9f2;
   border-radius: 16px;
-  background: radial-gradient(80% 80% at 20% 15%, #fff6ed, transparent 70%), #faf8f5;
+  background:
+    radial-gradient(72% 72% at 18% 12%, rgba(255, 228, 214, 0.72), transparent 68%),
+    radial-gradient(70% 70% at 88% 88%, rgba(226, 232, 255, 0.68), transparent 68%), #faf9fc;
 }
 .strip {
   display: grid;
@@ -673,7 +675,12 @@
   background: #e9e5df;
 }
 .shimmer::after {
-  display: none;
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.88) 50%, transparent 80%);
+  translate: -100% 0;
+  animation: pwShimmer 2.2s ease-in-out infinite;
 }
 .board {
   display: grid;
@@ -1405,11 +1412,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--pw-line);
-  background: #fff;
-  box-shadow: 0 -10px 26px -16px #14151a40;
+  border-top: 1px solid #e5e7eb;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 -10px 26px -16px rgba(20, 21, 26, 0.22);
   transition:
     opacity 0.3s,
     transform 0.3s;
@@ -1736,6 +1744,57 @@
     --cta-gap: 7px;
     min-height: 38px;
     font-size: 13px;
+  }
+  .actions {
+    width: 100%;
+  }
+  .actions .cta,
+  .actions .heroSecondaryCta {
+    width: 100%;
+    justify-content: center;
+  }
+  .planBox .cta {
+    width: 100%;
+    justify-content: center;
+  }
+  .card {
+    padding: 16px;
+    border-radius: 18px;
+  }
+  .visual,
+  .atsEditorial,
+  .portfolioFrame {
+    padding: 14px;
+  }
+  .slides {
+    gap: 6px;
+  }
+  .slides div {
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+  .atsMetrics {
+    gap: 8px;
+  }
+  .atsStat {
+    padding: 10px;
+  }
+  .atsScoreMuted {
+    font-size: 21px;
+  }
+  .atsScoreHot {
+    font-size: 24px;
+  }
+  .compare {
+    padding: 22px 14px;
+    border-radius: 22px;
+  }
+  .day1Fact {
+    padding: 14px;
+  }
+  .day1CompletedBadgeCard {
+    width: min(100%, 280px);
+    padding: 16px 18px;
   }
 }
 
@@ -2163,15 +2222,15 @@
 }
 .dayWrapNextTop {
   margin-top: 0;
-  padding: 20px;
-  border-radius: 20px;
+  padding: 14px;
+  border-radius: 18px;
   background: #ffffff;
   border: 1.5px solid rgba(249, 115, 22, 0.6);
 }
 .dayWrapMutedBottom {
-  margin-top: 24px;
-  padding: 20px;
-  border-radius: 20px;
+  margin-top: 20px;
+  padding: 14px;
+  border-radius: 18px;
   background: #f9fafb;
   border: 1px solid #e5e7eb;
 }
@@ -2188,6 +2247,7 @@
   .dayWrapNextTop,
   .dayWrapMutedBottom {
     padding: 24px;
+    border-radius: 20px;
   }
 }
 .day1OverlayWrap {
@@ -2241,17 +2301,19 @@
   border-color: #fed7aa;
 }
 
-/* Light editorial ATS Resume preview (zero pure-black box) */
+/* Light editorial ATS Resume preview with inner pastel glow */
 .atsEditorial {
   display: flex;
   flex: 1;
   flex-direction: column;
   justify-content: center;
   gap: 14px;
-  padding: 16px;
-  border-radius: 14px;
-  border: 1px solid rgba(254, 215, 170, 0.7);
-  background: #fff8f2;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid #ede9f2;
+  background:
+    radial-gradient(72% 72% at 18% 12%, rgba(255, 228, 214, 0.72), transparent 68%),
+    radial-gradient(70% 70% at 88% 88%, rgba(226, 232, 255, 0.68), transparent 68%), #faf9fc;
 }
 .atsHead {
   display: flex;
@@ -2278,6 +2340,7 @@
   border-radius: 12px;
   border: 1px solid #e5e7eb;
   background: #ffffff;
+  box-shadow: 0 14px 28px -22px rgba(20, 21, 26, 0.24);
 }
 .atsStatAfter {
   border-color: rgba(249, 115, 22, 0.55);
@@ -2313,7 +2376,9 @@
 }
 .atsBarMuted,
 .atsBarHot {
+  position: relative;
   display: block;
+  overflow: hidden;
   height: 100%;
   border-radius: inherit;
 }
@@ -2323,17 +2388,27 @@
 .atsBarHot {
   background: #f97316;
 }
+.atsBarHot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.72) 50%, transparent 80%);
+  translate: -100% 0;
+  animation: pwShimmer 2.4s ease-in-out infinite;
+}
 
-/* Framed Portfolio Landing preview container */
+/* Framed Portfolio Landing preview container with inner pastel glow */
 .portfolioFrame {
   display: grid;
   place-items: center;
   flex: 1;
   min-width: 0;
   padding: 20px;
-  border-radius: 14px;
-  border: 1px solid #e5e7eb;
-  background: #f9fafb;
+  border-radius: 16px;
+  border: 1px solid #ede9f2;
+  background:
+    radial-gradient(72% 72% at 18% 12%, rgba(255, 228, 214, 0.72), transparent 68%),
+    radial-gradient(70% 70% at 88% 88%, rgba(226, 232, 255, 0.68), transparent 68%), #faf9fc;
 }
 .portfolioFrame .browser {
   width: min(100%, 280px);

@@ -1213,6 +1213,11 @@ export function WebinarLanding({
                     Terms &amp; Conditions
                   </button>
                 </li>
+                <li>
+                  <button type="button" onClick={() => setPolicy("refund")} className={footerLink}>
+                    Refund Policy
+                  </button>
+                </li>
               </ul>
             </div>
           </div>
@@ -1861,7 +1866,7 @@ function Registration({
               </button>
               <p className={s["modalFoot"]}>
                 {pay
-                  ? "Your seat is confirmed after payment. We use your details only for this webinar."
+                  ? "Your seat is confirmed after Razorpay verification. Terms, Privacy & Refund Policy apply."
                   : "We use your details only to contact you about the webinar."}
               </p>
             </div>
