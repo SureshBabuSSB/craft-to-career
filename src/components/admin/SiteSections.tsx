@@ -71,7 +71,7 @@ function StatusControl({ lang, s, registered, save }: { lang: Lang; s: Settings;
     <button role="radio" aria-checked={s.registration_open === open} onClick={() => s.registration_open !== open && save({ registration_open: open }, `${lang} webinar is now ${open ? "open" : "closed"}`)} className={`h-9 rounded-md px-4 text-sm font-medium ${s.registration_open === open ? "bg-ink text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>{label}</button>
   );
   return (
-    <Card title={`${lang} webinar status`} hint={s.registration_open ? `Open: visitors see ${left}/${s.seat_cap} seats left and Reserve My Seat buttons.` : "Seats Full / Closed: the page stays live, buttons change to Get Notified and sign-ups go to the sheet as Interested - Next Webinar."}>
+    <Card title={`${lang} webinar status`} hint={s.registration_open ? `Open: visitors see ${left}/${s.seat_cap} seats left and Reserve Free Seat buttons.` : "Seats Full / Closed: the page stays live, buttons change to Get Notified and sign-ups go to the sheet as Interested - Next Webinar."}>
       <div role="radiogroup" aria-label={`${lang} webinar status`} className="inline-flex gap-1 rounded-lg bg-secondary p-1">{opt(true, "Open")}{opt(false, "Seats Full / Closed")}</div>
       {s.registration_open && left === 0 && <p className="mt-2 text-sm text-muted-foreground">Every seat is taken, so visitors already see Get Notified.</p>}
     </Card>
@@ -90,7 +90,7 @@ function WebinarDetails({ lang }: { lang: Lang }) {
   return (
     <div className="space-y-4">
     <StatusControl lang={lang} s={s} registered={registered} save={save} />
-    <Card title={`${lang} webinar details`} hint="Times are India time (Asia/Kolkata). The webinar page and sign-up use the published date.">
+    <Card title={`${lang} free Day 1 webinar details`} hint="Times are India time (Asia/Kolkata). Default Day 1 schedule: Saturday • 6:30 PM IST.">
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-sm sm:col-span-3">Title<input className={field} value={s.title} onChange={(e) => set({ title: e.target.value })} /></label>
         <label className="text-sm">Date<input className={field} type="date" value={s.webinar_date} onChange={(e) => set({ webinar_date: e.target.value })} /></label>

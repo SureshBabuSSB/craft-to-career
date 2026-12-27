@@ -7,17 +7,20 @@ export const Route = createFileRoute("/webinar_/tamil_/paid")({
   loader: ({ context }) => context.queryClient.ensureQueryData(paidWebinarOptions("tamil")),
   head: () => ({
     meta: [
-      { title: "Tamil Paid Live Webinar | Craft to Career" },
+      { title: "Day 2 Live AI Workshop (Tamil) — Sunday 11:00 AM IST • ₹99 | Craft to Career" },
       {
         name: "description",
         content:
-          "A two day live webinar in Tamil. Day 1 covers product thinking, human centric UX and design storytelling. Day 2 builds an ATS ready resume and a portfolio landing page live.",
+          "Sunday 11:00 AM IST • ₹99 Hands-On Workshop in Tamil: build an ATS-ready UX resume draft (~10 mins with AI), Design Storytelling & AI Portfolio structure live.",
       },
-      { property: "og:title", content: "Design Better. Think Better. Live in Tamil." },
+      {
+        property: "og:title",
+        content: "Day 2 Live AI Workshop (Tamil) — Sunday 11:00 AM IST • ₹99",
+      },
       {
         property: "og:description",
         content:
-          "Design better, think better and use AI smarter in 90 minutes across two live sessions.",
+          "Sunday 11:00 AM IST • ₹99 Hands-On Workshop in Tamil: build an ATS-ready UX resume draft and AI portfolio structure live.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -17,6 +17,7 @@ import { Route as ResumingFileRouteImport } from './routes/resuming-file'
 import { Route as SendingFileRouteImport } from './routes/sending-file'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WebinarRouteImport } from './routes/webinar'
+import { Route as WebinarEnglishRouteImport } from './routes/webinar_.english'
 import { Route as WebinarTamilRouteImport } from './routes/webinar_.tamil'
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
 import { Route as ApiPublicWebinarSyncRouteImport } from './routes/api/public/webinar-sync'
@@ -65,6 +66,11 @@ const WebinarRoute = WebinarRouteImport.update({
   path: '/webinar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WebinarEnglishRoute = WebinarEnglishRouteImport.update({
+  id: '/webinar_/english',
+  path: '/webinar/english',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WebinarTamilRoute = WebinarTamilRouteImport.update({
   id: '/webinar_/tamil',
   path: '/webinar/tamil',
@@ -82,9 +88,9 @@ const ApiPublicWebinarSyncRoute = ApiPublicWebinarSyncRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const WebinarEnglishPaidRoute = WebinarEnglishPaidRouteImport.update({
-  id: '/webinar_/english/paid',
-  path: '/webinar/english/paid',
-  getParentRoute: () => rootRouteImport,
+  id: '/paid',
+  path: '/paid',
+  getParentRoute: () => WebinarEnglishRoute,
 } as any)
 const WebinarTamilPaidRoute = WebinarTamilPaidRouteImport.update({
   id: '/webinar_/tamil_/paid',
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/sending-file': typeof SendingFileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/webinar': typeof WebinarRoute
+  '/webinar/english': typeof WebinarEnglishRouteWithChildren
   '/webinar/tamil': typeof WebinarTamilRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/webinar-sync': typeof ApiPublicWebinarSyncRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/sending-file': typeof SendingFileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/webinar': typeof WebinarRoute
+  '/webinar/english': typeof WebinarEnglishRouteWithChildren
   '/webinar/tamil': typeof WebinarTamilRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/webinar-sync': typeof ApiPublicWebinarSyncRoute
@@ -148,6 +156,7 @@ export interface FileRoutesById {
   '/sending-file': typeof SendingFileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/webinar': typeof WebinarRoute
+  '/webinar_/english': typeof WebinarEnglishRouteWithChildren
   '/webinar_/tamil': typeof WebinarTamilRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/webinar-sync': typeof ApiPublicWebinarSyncRoute
@@ -167,6 +176,7 @@ export interface FileRouteTypes {
     | '/sending-file'
     | '/sitemap.xml'
     | '/webinar'
+    | '/webinar/english'
     | '/webinar/tamil'
     | '/api/public/razorpay-webhook'
     | '/api/public/webinar-sync'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
     | '/sending-file'
     | '/sitemap.xml'
     | '/webinar'
+    | '/webinar/english'
     | '/webinar/tamil'
     | '/api/public/razorpay-webhook'
     | '/api/public/webinar-sync'
@@ -201,6 +212,7 @@ export interface FileRouteTypes {
     | '/sending-file'
     | '/sitemap.xml'
     | '/webinar'
+    | '/webinar_/english'
     | '/webinar_/tamil'
     | '/api/public/razorpay-webhook'
     | '/api/public/webinar-sync'
@@ -219,10 +231,10 @@ export interface RootRouteChildren {
   SendingFileRoute: typeof SendingFileRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WebinarRoute: typeof WebinarRoute
+  WebinarEnglishRoute: typeof WebinarEnglishRouteWithChildren
   WebinarTamilRoute: typeof WebinarTamilRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
   ApiPublicWebinarSyncRoute: typeof ApiPublicWebinarSyncRoute
-  WebinarEnglishPaidRoute: typeof WebinarEnglishPaidRoute
   WebinarTamilPaidRoute: typeof WebinarTamilPaidRoute
   ApiPublicJobsBalanceRemindersRoute: typeof ApiPublicJobsBalanceRemindersRoute
   ApiPublicJobsMeetRemindersRoute: typeof ApiPublicJobsMeetRemindersRoute
@@ -286,6 +298,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WebinarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/webinar_/english': {
+      id: '/webinar_/english'
+      path: '/webinar/english'
+      fullPath: '/webinar/english'
+      preLoaderRoute: typeof WebinarEnglishRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/webinar_/tamil': {
       id: '/webinar_/tamil'
       path: '/webinar/tamil'
@@ -309,10 +328,10 @@ declare module '@tanstack/react-router' {
     }
     '/webinar_/english/paid': {
       id: '/webinar_/english/paid'
-      path: '/webinar/english/paid'
+      path: '/paid'
       fullPath: '/webinar/english/paid'
       preLoaderRoute: typeof WebinarEnglishPaidRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof WebinarEnglishRoute
     }
     '/webinar_/tamil_/paid': {
       id: '/webinar_/tamil_/paid'
@@ -338,6 +357,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface WebinarEnglishRouteChildren {
+  WebinarEnglishPaidRoute: typeof WebinarEnglishPaidRoute
+}
+
+const WebinarEnglishRouteChildren: WebinarEnglishRouteChildren = {
+  WebinarEnglishPaidRoute: WebinarEnglishPaidRoute,
+}
+
+const WebinarEnglishRouteWithChildren = WebinarEnglishRoute._addFileChildren(
+  WebinarEnglishRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
@@ -347,10 +378,10 @@ const rootRouteChildren: RootRouteChildren = {
   SendingFileRoute: SendingFileRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WebinarRoute: WebinarRoute,
+  WebinarEnglishRoute: WebinarEnglishRouteWithChildren,
   WebinarTamilRoute: WebinarTamilRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
   ApiPublicWebinarSyncRoute: ApiPublicWebinarSyncRoute,
-  WebinarEnglishPaidRoute: WebinarEnglishPaidRoute,
   WebinarTamilPaidRoute: WebinarTamilPaidRoute,
   ApiPublicJobsBalanceRemindersRoute: ApiPublicJobsBalanceRemindersRoute,
   ApiPublicJobsMeetRemindersRoute: ApiPublicJobsMeetRemindersRoute,

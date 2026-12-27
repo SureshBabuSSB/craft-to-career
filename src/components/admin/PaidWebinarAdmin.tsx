@@ -122,7 +122,11 @@ export function PaidWebinarAdmin() {
                     <td className="border-b border-border p-3">{r.background}</td>
                     <td className="border-b border-border p-3">{r.payment_status}</td>
                     <td className="border-b border-border p-3">
-                      {r.sheet_synced ? "Added" : r.payment_status === "paid" ? "Pending" : "Not paid"}
+                      {r.sheet_synced
+                        ? "Added"
+                        : r.payment_status === "paid"
+                          ? "Pending"
+                          : "Not paid"}
                     </td>
                   </tr>
                 ))}
@@ -198,12 +202,14 @@ function SettingsForm({ initial, seatsLeft }: { initial: PaidSettings; seatsLeft
       | "paid_whatsapp_group_url"
       | "sunday_followup_label",
     label: string,
+    placeholder?: string,
   ) => (
     <label className="block text-xs" htmlFor={`${id}-${key}`}>
       {label}
       <input
         id={`${id}-${key}`}
         className={`${field} mt-1`}
+        placeholder={placeholder}
         value={values[key]}
         maxLength={
           key === "paid_whatsapp_group_url" ? 200 : key === "language_badge_label" ? 60 : 150
@@ -239,7 +245,8 @@ function SettingsForm({ initial, seatsLeft }: { initial: PaidSettings; seatsLeft
         Registration Open
       </label>
       <p className="text-xs text-muted-foreground">
-        {seatsLeft}/{values.seat_capacity} seats left (including manual seat adjustments in Webinar seats).
+        {seatsLeft}/{values.seat_capacity} seats left (including manual seat adjustments in Webinar
+        seats).
       </p>
       <label className="block text-xs" htmlFor={`${id}-price`}>
         Ticket Price (₹)
@@ -255,10 +262,14 @@ function SettingsForm({ initial, seatsLeft }: { initial: PaidSettings; seatsLeft
           }
         />
       </label>
-      {text("webinar_date_label", "Date display label")}
-      {text("language_badge_label", "Language Badge (e.g. Live in Tamil / English)")}
+      {text("webinar_date_label", "Day 2 Date Display Label (e.g. Sun, Jan 3)", "Sun, Jan 3")}
+      {text(
+        "language_badge_label",
+        "Language Badge (e.g. Live in Tamil / English)",
+        id === "tamil" ? "Live in Tamil (with Industry English Terms)" : "Live in English",
+      )}
       <label className="block text-xs" htmlFor={`${id}-start`}>
-        Webinar Date & Start Time (India)
+        Day 2 Date &amp; Start Time (India — default Sunday 11:00 AM IST)
         <input
           id={`${id}-start`}
           type="datetime-local"
@@ -274,8 +285,8 @@ function SettingsForm({ initial, seatsLeft }: { initial: PaidSettings; seatsLeft
           }
         />
       </label>
-      {text("core_duration_label", "Core Session Duration")}
-      {text("qa_label", "Q&A / Bonus Slot")}
+      {text("core_duration_label", "Core Session Duration", "90 Minutes")}
+      {text("qa_label", "Q&A / Bonus Slot", "15 min Q&A")}
       <label className="block text-xs" htmlFor={`${id}-capacity`}>
         Seat Capacity
         <input
@@ -289,7 +300,11 @@ function SettingsForm({ initial, seatsLeft }: { initial: PaidSettings; seatsLeft
         />
       </label>
       {text("paid_whatsapp_group_url", "Paid WhatsApp Group URL")}
-      {text("sunday_followup_label", "Sunday Follow-Up Details")}
+      {text(
+        "sunday_followup_label",
+        "Day 2 Schedule Default / Fallback (Sunday, 11:00 AM IST)",
+        "Sunday, 11:00 AM IST",
+      )}
       <p className="text-xs text-muted-foreground">
         The paid group stays private and is shown only after a verified payment. Opening
         registration starts taking payments at the ticket price above.

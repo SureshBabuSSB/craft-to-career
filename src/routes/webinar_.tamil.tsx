@@ -1,9 +1,18 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import {
+  FreeWebinarPage,
+  freeWebinarHead,
+  loadFreeWebinarSettings,
+} from "@/components/webinar/FreeWebinarPage";
 
-// Clean share link for the Tamil webinar details page, without the sign-up popup.
 export const Route = createFileRoute("/webinar_/tamil")({
   staticData: { sitemap: false },
-  beforeLoad: () => {
-    throw redirect({ to: "/webinar", search: { lang: "tamil" }, statusCode: 301 });
-  },
+  head: () => freeWebinarHead(true, "/webinar/tamil"),
+  loader: ({ context }) => loadFreeWebinarSettings(context.queryClient),
+  component: TamilFreeWebinarRoute,
 });
+
+function TamilFreeWebinarRoute() {
+  const { settings } = Route.useLoaderData();
+  return <FreeWebinarPage initialSettings={settings} tamil />;
+}

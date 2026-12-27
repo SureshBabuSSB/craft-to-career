@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useHydrated } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -22,6 +22,7 @@ import {
   HeartHandshake,
   Languages,
   Lightbulb,
+  Lock,
   MessagesSquare,
   PanelsTopLeft,
   Pause,
@@ -80,18 +81,36 @@ export const paidWebinarOptions = (track: PaidTrack) =>
     refetchInterval: 30000,
   });
 
+export type WebinarMode = "free-day1" | "paid-day2";
+
+export type FreeWebinarData = {
+  dayLabel: string;
+  dateLabel: string;
+  dateShort: string;
+  timeLabel: string;
+  coreDuration: string;
+  qaLabel: string;
+  durationLabel: string;
+  seatCap: number;
+  seatsLeft: number | null;
+  closed: boolean;
+  loading: boolean;
+  whatsappUrl: string;
+  onApply: () => void;
+};
+
 const SUPPORT = "https://wa.me/message/5JFEZAVCMX5MB1";
-const nav = [
+const navBase = [
   ["Overview", "overview"],
   ["What You’ll Learn", "what-youll-learn"],
-  ["Day 1 vs Day 2", "weekend-flow"],
+  ["Schedule", "weekend-flow"],
   ["Resources", "exclusive-resources"],
   ["Presenters", "presenters"],
   ["Reviews", "reviews"],
   ["FAQs", "faqs"],
 ] as const;
 // The top bar keeps a short list so it never feels crowded; the footer lists every section.
-const headerNav = [
+const headerNavBase = [
   ["Overview", "overview"],
   ["Learn", "what-youll-learn"],
   ["Schedule", "weekend-flow"],
@@ -177,14 +196,35 @@ const reviews = [
   },
 ];
 
-export function PaidWebinar({
+export function PaidWebinar({ track, paymentRef }: { track: PaidTrack; paymentRef?: string }) {
+  const { data: settings } = useSuspenseQuery(paidWebinarOptions(track));
+  return (
+    <WebinarLanding
+      mode="paid-day2"
+      track={track}
+      paid={settings}
+      {...(paymentRef ? { paymentRef } : {})}
+    />
+  );
+}
+
+export function FreeWebinar({ track, free }: { track: PaidTrack; free: FreeWebinarData }) {
+  return <WebinarLanding mode="free-day1" track={track} free={free} />;
+}
+
+export function WebinarLanding({
+  mode,
   track,
+  paid,
+  free,
   paymentRef,
 }: {
+  mode: WebinarMode;
   track: PaidTrack;
+  paid?: PublicPaidSettings;
+  free?: FreeWebinarData;
   paymentRef?: string;
 }) {
-  const { data: settings } = useSuspenseQuery(paidWebinarOptions(track));
   const hydrated = useHydrated();
   const [modal, setModal] = useState(false);
   const [policy, setPolicy] = useState<PolicyKey | null>(null);
@@ -250,33 +290,72 @@ export function PaidWebinar({
     target.scrollIntoView({ behavior: "smooth", block: "start" });
     window.history.replaceState(null, "", `#${id}`);
   };
+  const isFree = mode === "free-day1";
   const lang = track === "tamil" ? "Tamil" : "English";
-  const languageBadge = settings.language_badge_label.trim() || `Live in ${lang}`;
-  const action = paidAction(settings);
-  const waitlist = action === "waitlist";
-  const price = paidPrice(settings.ticket_price_paise);
-  const date = settings.webinar_date_label || "Date to be announced";
-  const start = settings.session_start
+  const defaultLanguageBadge =
+    track === "tamil" ? "Live in Tamil (with Industry English Terms)" : "Live in English";
+  const languageBadge = isFree
+    ? defaultLanguageBadge
+    : paid?.language_badge_label.trim() || defaultLanguageBadge;
+
+  // Paid mode values
+  const action = paid ? paidAction(paid) : "waitlist";
+  const waitlist = isFree ? !!free?.closed : action === "waitlist";
+  const price = paid ? paidPrice(paid.ticket_price_paise) : "";
+  const paidDate = paid?.webinar_date_label || "Sunday";
+  const paidStart = paid?.session_start
     ? new Intl.DateTimeFormat("en-IN", {
         timeZone: "Asia/Kolkata",
         hour: "numeric",
         minute: "2-digit",
-      }).format(new Date(settings.session_start)) + " IST"
-    : "Time to be announced";
-  const total = settings.core_duration_label || "90 Minutes";
-  const qa = settings.qa_label || "15 min Q&A";
-  const day1When = settings.webinar_date_label
-    ? `${date}, ${start}`
-    : "Saturday, date to be announced";
-  const day2When = settings.sunday_followup_label || "Sunday, 11:00 AM IST";
-  const label =
-    action === "pay" ? `Reserve Seat • ${price}` : waitlist ? "Get Notified" : "Payments are not set up yet";
+      }).format(new Date(paid.session_start)) + " IST"
+    : "11:00 AM IST";
+  const total = isFree
+    ? free?.coreDuration || "45 Mins"
+    : paid?.core_duration_label || "90 Minutes";
+  const qa = isFree ? free?.qaLabel || "15 Mins Q&A" : paid?.qa_label || "15 min Q&A";
+  const day1When = isFree
+    ? `${free?.dayLabel || "Saturday"}, ${free?.dateLabel || "Upcoming"} • ${free?.timeLabel || "6:30 PM IST"}`
+    : "Saturday • 6:30 PM IST";
+  const day2When = paid?.webinar_date_label
+    ? `${paidDate} • ${paidStart}`
+    : paid?.sunday_followup_label || "Sunday, 11:00 AM IST";
+
+  const freeSeatsText = free
+    ? free.closed
+      ? "Seats full • Join waitlist"
+      : free.loading
+        ? `${free.seatCap} seats in total`
+        : free.seatsLeft === null
+          ? `${free.seatCap} seats in total`
+          : `${free.seatsLeft}/${free.seatCap} seats left`
+    : "Limited seats";
+  const paidSeatsText = paid
+    ? `${paid.seats_left}/${paid.seat_capacity} seats left`
+    : "Limited seats";
+  const seats = isFree ? freeSeatsText : paidSeatsText;
+
+  const label = isFree
+    ? free?.closed
+      ? "Get Notified"
+      : "Reserve Free Seat"
+    : action === "pay"
+      ? `Reserve Seat • ${price}`
+      : waitlist
+        ? "Get Notified"
+        : "Payments are not set up yet";
+
+  const handleCtaClick = () => {
+    if (isFree) free?.onApply();
+    else setModal(true);
+  };
+
   const cta = (outline = false) => (
     <button
       type="button"
       className={`${s["cta"]} ${outline ? s["ctaOutline"] : ""}`}
-      disabled={action === "unavailable"}
-      onClick={() => setModal(true)}
+      disabled={!isFree && action === "unavailable"}
+      onClick={handleCtaClick}
     >
       <span>{label}</span>
       <span className={s["ctaIcon"]} aria-hidden>
@@ -284,39 +363,96 @@ export function PaidWebinar({
       </span>
     </button>
   );
-  const seats = `${settings.seats_left}/${settings.seat_capacity} seats left`;
-  const faqs = [
-    {
-      id: "covered",
-      q: `What will I learn in the ${total.toLowerCase()}?`,
-      a: "Day 1 covers product thinking, human centric UX and design storytelling, followed by live Q&A. Day 2 shows how to rebuild your existing resume into an ATS ready one with Codex and how to structure a portfolio landing page with Agentic AI.",
-    },
-    {
-      id: "both-days",
-      q: "Do I need to attend both days?",
-      a: `Both sessions are included in your ${price} seat. Day 1 builds the thinking and Day 2 puts it to work on your resume and portfolio, so attending both gives you the full picture.`,
-    },
-    {
-      id: "fee",
-      q: `What happens to the ${price} if I join the cohort?`,
-      a: "It is fully adjusted against your cohort fee if you choose to enroll later.",
-    },
-    {
-      id: "joining",
-      q: "How do I get the joining details?",
-      a: "After your payment is verified, you can join the dedicated WhatsApp group for your selected language, where session details are shared. The group link is not available before payment confirmation.",
-    },
-    {
-      id: "resources",
-      q: "When do I get the three career resources?",
-      a: "They are shared with live attendees during Day 2, after the resume rebuild.",
-    },
-  ];
+
+  const nav = navBase.map(([name, id]) =>
+    id === "weekend-flow"
+      ? ([isFree ? "Day 1" : "Day 1 vs Day 2", id] as const)
+      : ([name, id] as const),
+  );
+  const headerNav = headerNavBase.map(([name, id]) =>
+    id === "weekend-flow" ? ([isFree ? "Day 1" : "Schedule", id] as const) : ([name, id] as const),
+  );
+
+  const faqs = isFree
+    ? [
+        {
+          id: "who",
+          q: "Who should attend this live Day 1 session?",
+          a: "Beginners, career switchers, students, and practicing designers who want to think clearly about user problems and apply modern AI workflows without relying on generic templates.",
+        },
+        {
+          id: "learn",
+          q: "What will we cover in Day 1?",
+          a: `Across ${total} + ${qa}, we walk through Product Thinking, Human-Centric UX, and how real apps across E-Commerce, Quick Commerce, and Healthcare integrate AI, followed by live open Q&A and a peek at Day 2.`,
+        },
+        {
+          id: "resource",
+          q: "How do I receive Resource 01 and join the session?",
+          a: "Once you register, you are guided straight into our WhatsApp community where the live joining link is shared. Stay live until Q&A to receive Resource 01 (UI/UX + AI Designer Roadmap) free.",
+        },
+        {
+          id: "language",
+          q: "What language is the webinar conducted in?",
+          a: `${languageBadge} — real product examples and UX concepts explained in clear, everyday language.`,
+        },
+        {
+          id: "seats",
+          q: "How many seats are available?",
+          a: `Each live batch is kept small at ${free?.seatCap ?? 20} seats so we can interact and answer questions properly during live Q&A.`,
+        },
+      ]
+    : [
+        {
+          id: "missed-day1",
+          q: "What if I missed Day 1?",
+          a: "We start Day 2 with a concise recap of the Day 1 product-thinking lens so you can follow every hands-on build smoothly. If you also want the full Saturday session, you can reserve a free Saturday seat anytime.",
+        },
+        {
+          id: "covered",
+          q: "What will we build live on Day 2?",
+          a: "You will see an ATS-Ready UX Resume Draft created live in ~10 minutes with AI, Design Storytelling applied to decision-led work, and a clean Portfolio Landing page structured with Agentic AI, followed by Q&A.",
+        },
+        {
+          id: "fee",
+          q: `What happens to the ${price} fee if I join the cohort?`,
+          a: `Your ${price} commitment seat is fully adjusted against your cohort fee if you choose to enroll later.`,
+        },
+        {
+          id: "joining",
+          q: "How do I get the joining details and all 3 career resources?",
+          a: "Once your payment is verified, you immediately unlock the dedicated Paid WhatsApp Group for your language where Sunday joining updates are shared. All 3 Career Resources are delivered to live attendees during Day 2.",
+        },
+        {
+          id: "language",
+          q: "What language is Day 2 taught in?",
+          a: `${languageBadge} — focused on practical live walkthroughs, clear decision reasoning, and real hiring expectations.`,
+        },
+      ];
+
+  const freePath = track === "tamil" ? "/webinar/tamil" : "/webinar";
+  const heroScheduleDisplay = isFree ? day1When : day2When;
+  const mobileBarTitle = isFree
+    ? `FREE • ${free?.timeLabel || "6:30 PM IST"}`
+    : `${price} • Day 2 Live`;
+  const mobileBarSub = isFree
+    ? `${free?.dateShort || "Saturday"} • ${seats}`
+    : `${paid?.webinar_date_label ? paidDate : "Sunday"} • ${seats}`;
+  const supportHref = isFree ? free?.whatsappUrl || SUPPORT : SUPPORT;
+
   return (
     <div
       ref={pageRef}
       className={s["page"]}
-      data-testid={hydrated ? "paid-webinar-ready" : "paid-webinar-loading"}
+      data-mode={mode}
+      data-testid={
+        isFree
+          ? hydrated
+            ? "free-webinar-ready"
+            : "free-webinar-loading"
+          : hydrated
+            ? "paid-webinar-ready"
+            : "paid-webinar-loading"
+      }
     >
       <header className={s["nav"]}>
         <div className={s["navInner"]}>
@@ -333,7 +469,10 @@ export function PaidWebinar({
               alt="Craft to Career"
             />
           </button>
-          <nav className={s["links"]} aria-label="Paid webinar sections">
+          <nav
+            className={s["links"]}
+            aria-label={isFree ? "Webinar sections" : "Paid webinar sections"}
+          >
             {headerNav.map(([name, id]) => (
               <a key={id} href={`#${id}`} onClick={scrollTo(id)}>
                 {name}
@@ -348,7 +487,9 @@ export function PaidWebinar({
           <div className={s["container"]}>
             <div className={s["badge"]}>
               <span className={s["dot"]} />
-              Live Webinar • {total} • {price} Entry
+              {isFree
+                ? `FREE LIVE IN ${track === "tamil" ? "TAMIL" : "ENGLISH"} • DAY 1 • ${total}`
+                : `PAID LIVE WORKSHOP • ${price} • DAY 2`}
             </div>
             <h1>
               <span>
@@ -357,16 +498,35 @@ export function PaidWebinar({
               <strong>Use AI Smarter.</strong>
             </h1>
             <p className={s["sub"]}>
-              Two focused live sessions. Day 1 sharpens how you think about products and people. Day
-              2 turns that into an ATS ready resume and a portfolio landing page, built live.
+              {isFree
+                ? `Join Saturday’s free live Day 1 session on product thinking, human-centric UX, real-world AI workflows, and open Q&A — plus a peek at our next-step hands-on build.`
+                : `Your next step after Day 1 clarity — watch an ATS-Ready UX Resume Draft (~10 mins with AI), Design Storytelling, and an AI Portfolio Structure built live.`}
             </p>
             <div className={s["actions"]} ref={heroRef} data-cta-zone="">
               {cta()}
+              <a
+                className={s["heroSecondaryCta"]}
+                href="#what-youll-learn"
+                onClick={scrollTo("what-youll-learn")}
+              >
+                {isFree ? "View Day 1 Agenda" : "View Day 2 Agenda"}
+              </a>
             </div>
+            {!isFree && (
+              <>
+                <p className={s["heroMicro"]}>
+                  {price} commitment seat • Fully adjusted against your cohort fee if you choose to
+                  join later.
+                </p>
+                <a className={s["heroHelperLink"]} href={freePath}>
+                  Missed Day 1? Join the free Saturday session first →
+                </a>
+              </>
+            )}
             <ul className={s["meta"]}>
               <li>
                 <CalendarDays size={15} />
-                {settings.webinar_date_label ? `${date} • ${start}` : date}
+                {heroScheduleDisplay}
               </li>
               <li>
                 <Languages size={15} />
@@ -376,7 +536,69 @@ export function PaidWebinar({
                 <Users size={15} />
                 {seats}
               </li>
+              {!isFree && (
+                <li>
+                  <Sparkles size={15} />
+                  {price} Entry
+                </li>
+              )}
             </ul>
+
+            {isFree ? (
+              <div className={s["stepStrip"]}>
+                <div className={`${s["stepCard"]} ${s["stepActive"]}`}>
+                  <div className={s["stepTop"]}>
+                    <span className={s["stepKicker"]}>Day 1 • {day1When}</span>
+                    <span className={s["stepPillNext"]}>FREE • LIVE SESSION</span>
+                  </div>
+                  <h3>Think Before You Design</h3>
+                  <p>Product thinking, modern UX + AI clarity, real-world flows &amp; {qa}.</p>
+                </div>
+                <div className={`${s["stepCard"]} ${s["stepMuted"]}`}>
+                  <div className={s["blurredInner"]} aria-hidden="true">
+                    <div className={s["stepTop"]}>
+                      <span className={s["stepKicker"]}>Hands-on follow-up session</span>
+                    </div>
+                    <h3>Next-Step Practical Workshop</h3>
+                    <p>Guided workflow walkthrough revealed live during Saturday’s session.</p>
+                  </div>
+                  <div className={s["lockOverlay"]}>
+                    <div className={s["lockCard"]}>
+                      <span className={s["lockBadge"]}>
+                        <Lock size={13} aria-hidden /> Day 2 — Sunday, 11:00 AM IST
+                      </span>
+                      <span>Hands-On AI Build • Revealed live on Saturday</span>
+                    </div>
+                  </div>
+                  <p className={s["srOnly"]}>
+                    Day 2 is scheduled for Sunday at 11:00 AM IST and its hands-on build details are
+                    revealed live during Saturday’s session.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className={s["stepStrip"]}>
+                <div className={`${s["stepCard"]} ${s["stepMuted"]}`}>
+                  <div className={s["stepTop"]}>
+                    <span className={s["stepKicker"]}>Day 1 • Saturday • 6:30 PM IST</span>
+                    <span className={s["stepPillDone"]}>
+                      <CheckCircle2 size={12} aria-hidden /> COMPLETED
+                    </span>
+                  </div>
+                  <h3>Think Before You Design</h3>
+                  <p>Product thinking, human-centric UX &amp; real-world AI clarity.</p>
+                </div>
+                <div className={`${s["stepCard"]} ${s["stepActive"]}`}>
+                  <div className={s["stepTop"]}>
+                    <span className={s["stepKicker"]}>Day 2 • {day2When}</span>
+                    <span className={s["stepPillNext"]}>YOUR NEXT STEP</span>
+                  </div>
+                  <h3>Build It Live with AI</h3>
+                  <p>ATS-Ready UX Resume Draft (~10 mins with AI), Storytelling &amp; Portfolio.</p>
+                </div>
+              </div>
+            )}
+
             <div className={s["hostedBy"]}>
               <span className={s["avatars"]}>
                 {people.map((p) => (
@@ -386,23 +608,47 @@ export function PaidWebinar({
               Hosted live by Suresh Babu and Nitya
             </div>
             <div className={s["floats"]} aria-hidden>
-              <div className={`${s["float"]} ${s["floatLeft"]}`}>
-                <small>ATS Score</small>
-                <Ring value={92} size={96} />
-                <small>Resume, rebuilt live</small>
-              </div>
-              <div className={`${s["float"]} ${s["floatRight"]}`}>
-                <small>Live Time</small>
-                <strong>{total}</strong>
-                <span className={s["legend"]}>
-                  <i /> Day 1 <i /> Day 2
-                </span>
-                <div className={s["bars"]}>
-                  {[30, 44, 36, 52, 40, 58, 46, 62].map((h, i) => (
-                    <b key={i} style={{ height: h }} data-alt={i > 3 ? "" : undefined} />
-                  ))}
-                </div>
-              </div>
+              {isFree ? (
+                <>
+                  <div className={`${s["float"]} ${s["floatLeft"]}`}>
+                    <small>Live Session</small>
+                    <strong>{total}</strong>
+                    <small>Plus {qa}</small>
+                  </div>
+                  <div className={`${s["float"]} ${s["floatRight"]}`}>
+                    <small>Day 1 Format</small>
+                    <strong>FREE</strong>
+                    <span className={s["legend"]}>
+                      <i /> Thinking <i /> AI UX
+                    </span>
+                    <div className={s["bars"]}>
+                      {[28, 42, 36, 54, 44, 60].map((h, i) => (
+                        <b key={i} style={{ height: h }} data-alt={i > 2 ? "" : undefined} />
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className={`${s["float"]} ${s["floatLeft"]}`}>
+                    <small>ATS Score</small>
+                    <Ring value={92} size={96} />
+                    <small>Resume, rebuilt live</small>
+                  </div>
+                  <div className={`${s["float"]} ${s["floatRight"]}`}>
+                    <small>Live Time</small>
+                    <strong>{total}</strong>
+                    <span className={s["legend"]}>
+                      <i /> Day 1 <i /> Day 2
+                    </span>
+                    <div className={s["bars"]}>
+                      {[30, 44, 36, 52, 40, 58, 46, 62].map((h, i) => (
+                        <b key={i} style={{ height: h }} data-alt={i > 3 ? "" : undefined} />
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </section>
@@ -412,215 +658,348 @@ export function PaidWebinar({
             <p className={s["eyebrow"]}>Less screens. More clarity.</p>
             <h2>What You’ll Learn in {total}</h2>
             <p className={s["sectionSub"]}>
-              Two days, 45 minutes each. First the thinking, then the building.
+              {isFree
+                ? "Focused live clarity on Saturday — product thinking, human-centric UX, real-world AI & open Q&A."
+                : "Day 1 builds the thinking lens. Day 2 turns that lens into a live AI resume and portfolio build."}
             </p>
 
-            <DayHead
-              n={1}
-              when={day1When}
-              length={`45 min + ${qa}`}
-              title="Think before you design"
-            />
-            <div className={s["bento"]}>
-              <article className={`${s["card"]} ${s["reveal"]}`} data-reveal="">
-                <div className={s["cardText"]}>
-                  <IconTile icon={Lightbulb} />
-                  <h3>Product Thinking</h3>
-                  <p>Start from the problem, the user and the business, not from the screen.</p>
-                </div>
-                <div className={s["visual"]} aria-hidden>
-                  <div className={s["board"]}>
-                    <span className={s["boardTitle"]}>Problem first, screen later</span>
-                    {["Who is it for?", "What is the problem?", "Why does it matter?"].map(
-                      (t, i) => (
-                        <div key={t} className={s["boardRow"]}>
-                          <em>{i + 1}</em>
-                          <span>{t}</span>
+            <div className={!isFree ? s["daySectionMuted"] : undefined}>
+              <DayHead
+                n={1}
+                when={day1When}
+                length={isFree ? `${total} + ${qa}` : `45 min + ${qa}`}
+                title="Think before you design"
+                {...(!isFree ? { badge: "COMPLETED", badgeTone: "done" as const } : {})}
+              />
+              <div className={s["bento"]}>
+                <article className={`${s["card"]} ${s["reveal"]}`} data-reveal="">
+                  <div className={s["cardText"]}>
+                    <IconTile icon={Lightbulb} />
+                    <h3>Product Thinking</h3>
+                    <p>Start from the problem, the user and the business, not from the screen.</p>
+                  </div>
+                  <div className={s["visual"]} aria-hidden>
+                    <div className={s["board"]}>
+                      <span className={s["boardTitle"]}>Problem first, screen later</span>
+                      {["Who is it for?", "What is the problem?", "Why does it matter?"].map(
+                        (t, i) => (
+                          <div key={t} className={s["boardRow"]}>
+                            <em>{i + 1}</em>
+                            <span>{t}</span>
+                            <i className={s["shimmer"]} />
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  </div>
+                </article>
+                <article className={`${s["card"]} ${s["reveal"]}`} data-reveal="" data-delay="1">
+                  <div className={s["cardText"]}>
+                    <IconTile icon={HeartHandshake} />
+                    <h3>Human Centric UX</h3>
+                    <p>Design for how people actually feel and behave while using a product.</p>
+                  </div>
+                  <div className={s["visual"]} aria-hidden>
+                    <div className={s["board"]}>
+                      {[
+                        ["Effort", 28],
+                        ["Clarity", 86],
+                        ["Trust", 74],
+                      ].map(([name, v]) => (
+                        <div key={name} className={s["meter"]}>
+                          <span>{name}</span>
+                          <i>
+                            <b style={{ width: `${v}%` }} />
+                          </i>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </article>
+                <article className={`${s["card"]} ${s["reveal"]}`} data-reveal="" data-delay="2">
+                  <div className={s["cardText"]}>
+                    <IconTile icon={Sparkles} />
+                    <h3>Real-World Product AI</h3>
+                    <p>
+                      See how real products across E-Commerce, Quick Commerce &amp; Healthcare apply
+                      AI thoughtfully.
+                    </p>
+                  </div>
+                  <div className={s["visual"]} aria-hidden>
+                    <div className={s["slides"]}>
+                      {["E-Com", "Quick Com", "Healthcare"].map((t, i) => (
+                        <div key={t}>
+                          <em>0{i + 1}</em>
+                          {t}
                           <i className={s["shimmer"]} />
                         </div>
-                      ),
-                    )}
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </article>
-              <article className={`${s["card"]} ${s["reveal"]}`} data-reveal="" data-delay="1">
-                <div className={s["cardText"]}>
-                  <IconTile icon={HeartHandshake} />
-                  <h3>Human Centric UX</h3>
-                  <p>Design for how people actually feel and behave while using a product.</p>
-                </div>
-                <div className={s["visual"]} aria-hidden>
-                  <div className={s["board"]}>
-                    {[
-                      ["Effort", 28],
-                      ["Clarity", 86],
-                      ["Trust", 74],
-                    ].map(([name, v]) => (
-                      <div key={name} className={s["meter"]}>
-                        <span>{name}</span>
-                        <i>
-                          <b style={{ width: `${v}%` }} />
-                        </i>
-                      </div>
-                    ))}
+                </article>
+                <article
+                  className={`${s["card"]} ${s["full"]} ${s["strip"]} ${s["reveal"]}`}
+                  data-reveal=""
+                >
+                  <IconTile icon={MessagesSquare} />
+                  <div>
+                    <h3>{qa}, live</h3>
+                    <p>
+                      {isFree
+                        ? "Ask your questions directly, claim Resource 01 free, and get a peek at Day 2."
+                        : "Core Saturday clarity completed — setting up everything we build live on Day 2."}
+                    </p>
                   </div>
-                </div>
-              </article>
-              <article className={`${s["card"]} ${s["reveal"]}`} data-reveal="" data-delay="2">
-                <div className={s["cardText"]}>
-                  <IconTile icon={Presentation} />
-                  <h3>Design Storytelling</h3>
-                  <p>Present your work so people understand the decision, not just the design.</p>
-                </div>
-                <div className={s["visual"]} aria-hidden>
-                  <div className={s["slides"]}>
-                    {["Context", "Decision", "Impact"].map((t, i) => (
-                      <div key={t}>
-                        <em>0{i + 1}</em>
-                        {t}
-                        <i className={s["shimmer"]} />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </article>
-              <article
-                className={`${s["card"]} ${s["full"]} ${s["strip"]} ${s["reveal"]}`}
-                data-reveal=""
-              >
-                <IconTile icon={MessagesSquare} />
-                <div>
-                  <h3>{qa}, live</h3>
-                  <p>Ask your questions directly, then get a glimpse of what we build on Day 2.</p>
-                </div>
-              </article>
+                </article>
+              </div>
             </div>
 
-            <DayHead n={2} when={day2When} length="45 min" title="Build it live with AI" />
-            <div className={s["bento"]}>
-              <article className={`${s["card"]} ${s["wide"]} ${s["reveal"]}`} data-reveal="">
-                <div className={s["cardText"]}>
-                  <IconTile icon={FileCheck2} />
-                  <h3>ATS Ready Resume with Codex</h3>
-                  <p>
-                    Watch an existing resume get rebuilt step by step, with the ATS score shown
-                    before and after.
-                  </p>
-                  <span className={s["tool"]}>
-                    <Sparkles size={13} /> Built with Codex
-                  </span>
-                </div>
-                <div className={s["visual"]} aria-hidden>
-                  <div className={s["ats"]}>
-                    <div className={s["paper"]}>
-                      <i className={s["shimmer"]} />
-                      <i className={s["shimmer"]} />
-                      <i className={s["shimmer"]} />
-                      <i className={s["shimmer"]} />
-                      <i className={s["shimmer"]} />
-                    </div>
-                    <div className={s["scores"]}>
-                      <div>
-                        <Ring value={41} size={64} muted />
-                        <small>Before</small>
-                      </div>
-                      <ArrowRight size={16} />
-                      <div>
-                        <Ring value={92} size={84} />
-                        <small>After</small>
-                      </div>
-                    </div>
-                    <span className={s["caption"]}>Example scores</span>
-                  </div>
-                </div>
-              </article>
-              <article className={`${s["card"]} ${s["reveal"]}`} data-reveal="" data-delay="1">
-                <div className={s["cardText"]}>
-                  <IconTile icon={PanelsTopLeft} />
-                  <h3>Portfolio Landing with Agentic AI</h3>
-                  <p>
-                    Take the same resume and structure a clean portfolio landing page with Agentic
-                    AI tools.
-                  </p>
-                  <span className={s["tool"]}>
-                    <Sparkles size={13} /> Built with Agentic AI
-                  </span>
-                </div>
-                <div className={s["visual"]} aria-hidden>
-                  <div className={s["browser"]}>
-                    <div className={s["browserBar"]}>
-                      <i />
-                      <i />
-                      <i />
-                    </div>
-                    <div className={s["browserBody"]}>
-                      <b className={s["shimmer"]} />
-                      <span className={s["shimmer"]} />
-                      <div>
-                        <i className={s["shimmer"]} />
-                        <i className={s["shimmer"]} />
-                        <i className={s["shimmer"]} />
-                      </div>
+            {isFree ? (
+              <div style={{ marginTop: 32 }}>
+                <div className={s["blurredZone"]}>
+                  <div className={s["blurredInner"]} aria-hidden="true">
+                    <div className={s["bento"]}>
+                      <article className={`${s["card"]} ${s["wide"]}`}>
+                        <div className={s["cardText"]}>
+                          <h3>Hands-On Guided Workflow Session</h3>
+                          <p>
+                            Live practical walkthrough and guided step-by-step demonstration shared
+                            during the session.
+                          </p>
+                        </div>
+                        <div className={s["visual"]}>
+                          <div className={s["board"]}>
+                            <i className={s["shimmer"]} />
+                            <i className={s["shimmer"]} />
+                          </div>
+                        </div>
+                      </article>
+                      <article className={s["card"]}>
+                        <div className={s["cardText"]}>
+                          <h3>Live Practical Build &amp; Q&amp;A</h3>
+                          <p>Interactive structure walkthrough revealed to Day 1 attendees.</p>
+                        </div>
+                      </article>
                     </div>
                   </div>
+                  <div className={s["lockOverlay"]}>
+                    <div className={s["lockCard"]}>
+                      <span className={s["lockBadge"]}>
+                        <Lock size={14} aria-hidden /> Day 2 — Sunday, 11:00 AM IST
+                      </span>
+                      <strong>Hands-On AI Build</strong>
+                      <span>
+                        Hands-On AI Build • Details shared live on Saturday at the end of Day 1.
+                      </span>
+                    </div>
+                  </div>
+                  <p className={s["srOnly"]}>
+                    Day 2 is a hands-on AI build scheduled for Sunday at 11:00 AM IST. Full details
+                    are revealed live at the end of Saturday’s Day 1 session.
+                  </p>
                 </div>
-              </article>
-              <article
-                className={`${s["card"]} ${s["full"]} ${s["strip"]} ${s["reveal"]}`}
-                data-reveal=""
-              >
-                <IconTile icon={Gift} />
-                <div>
-                  <h3>3 free career resources, shared live</h3>
-                  <p>Handed to live attendees during Day 2, right after the resume rebuild.</p>
+              </div>
+            ) : (
+              <div className={s["daySectionNext"]} style={{ marginTop: 32 }}>
+                <DayHead
+                  n={2}
+                  when={day2When}
+                  length={total}
+                  title="Build it live with AI"
+                  badge="YOUR NEXT STEP"
+                  badgeTone="next"
+                />
+                <div className={s["bento"]}>
+                  <article className={`${s["card"]} ${s["wide"]} ${s["reveal"]}`} data-reveal="">
+                    <div className={s["cardText"]}>
+                      <IconTile icon={FileCheck2} />
+                      <h3>ATS-Ready UX Resume Draft (~10 Mins with AI)</h3>
+                      <p>
+                        Watch an existing UX resume get rebuilt step by step in ~10 minutes with AI,
+                        with the ATS score shown before and after.
+                      </p>
+                      <span className={s["tool"]}>
+                        <Sparkles size={13} /> Built with AI &amp; Codex
+                      </span>
+                    </div>
+                    <div className={s["visual"]} aria-hidden>
+                      <div className={s["ats"]}>
+                        <div className={s["paper"]}>
+                          <i className={s["shimmer"]} />
+                          <i className={s["shimmer"]} />
+                          <i className={s["shimmer"]} />
+                          <i className={s["shimmer"]} />
+                          <i className={s["shimmer"]} />
+                        </div>
+                        <div className={s["scores"]}>
+                          <div>
+                            <Ring value={41} size={64} muted />
+                            <small>Before</small>
+                          </div>
+                          <ArrowRight size={16} />
+                          <div>
+                            <Ring value={92} size={84} />
+                            <small>After</small>
+                          </div>
+                        </div>
+                        <span className={s["caption"]}>Example scores</span>
+                      </div>
+                    </div>
+                  </article>
+                  <article className={`${s["card"]} ${s["reveal"]}`} data-reveal="" data-delay="1">
+                    <div className={s["cardText"]}>
+                      <IconTile icon={Presentation} />
+                      <h3>Design Storytelling</h3>
+                      <p>
+                        Present your work so hiring teams understand the product decision, not just
+                        the final screen.
+                      </p>
+                    </div>
+                    <div className={s["visual"]} aria-hidden>
+                      <div className={s["slides"]}>
+                        {["Context", "Decision", "Impact"].map((t, i) => (
+                          <div key={t}>
+                            <em>0{i + 1}</em>
+                            {t}
+                            <i className={s["shimmer"]} />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </article>
+                  <article
+                    className={`${s["card"]} ${s["full"]} ${s["wide"]} ${s["reveal"]}`}
+                    data-reveal=""
+                  >
+                    <div className={s["cardText"]}>
+                      <IconTile icon={PanelsTopLeft} />
+                      <h3>Portfolio Landing with Agentic AI</h3>
+                      <p>
+                        Take the same resume and structure a clean portfolio landing page live with
+                        Agentic AI tools.
+                      </p>
+                      <span className={s["tool"]}>
+                        <Sparkles size={13} /> Built with Agentic AI
+                      </span>
+                    </div>
+                    <div className={s["visual"]} aria-hidden>
+                      <div className={s["browser"]}>
+                        <div className={s["browserBar"]}>
+                          <i />
+                          <i />
+                          <i />
+                        </div>
+                        <div className={s["browserBody"]}>
+                          <b className={s["shimmer"]} />
+                          <span className={s["shimmer"]} />
+                          <div>
+                            <i className={s["shimmer"]} />
+                            <i className={s["shimmer"]} />
+                            <i className={s["shimmer"]} />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                  <article
+                    className={`${s["card"]} ${s["full"]} ${s["strip"]} ${s["reveal"]}`}
+                    data-reveal=""
+                  >
+                    <IconTile icon={Gift} />
+                    <div>
+                      <h3>All 3 career resources, unlocked on Day 2</h3>
+                      <p>Shared with live attendees during Day 2, right after the resume build.</p>
+                    </div>
+                    <a
+                      className={s["darkCta"]}
+                      href="#exclusive-resources"
+                      onClick={scrollTo("exclusive-resources")}
+                    >
+                      See the resources
+                    </a>
+                  </article>
                 </div>
-                <a
-                  className={s["darkCta"]}
-                  href="#exclusive-resources"
-                  onClick={scrollTo("exclusive-resources")}
-                >
-                  See the resources
-                </a>
-              </article>
-            </div>
+              </div>
+            )}
           </div>
         </section>
 
         <section id="weekend-flow" className={`${s["section"]} ${s["reveal"]}`} data-reveal="">
           <div className={s["container"]}>
             <div className={s["compare"]}>
-              <h2>Day&nbsp;1 vs Day&nbsp;2, at&nbsp;a&nbsp;glance</h2>
-              <div className={s["table"]} role="table" aria-label="Day 1 and Day 2 comparison">
-                <div role="row" className={s["tableHead"]}>
-                  <span role="columnheader" />
-                  <span role="columnheader">
-                    <b>Day 1</b>Think
-                  </span>
-                  <span role="columnheader">
-                    <b>Day 2</b>Build
-                  </span>
-                </div>
-                {[
-                  ["When", day1When, day2When],
-                  ["Length", `45 min + ${qa}`, "45 min"],
-                  [
-                    "You learn",
-                    "Product thinking, human centric UX, design storytelling",
-                    "ATS ready resume with Codex, portfolio landing page with Agentic AI",
-                  ],
-                  [
-                    "You leave with",
-                    "A clearer way to make and explain design decisions",
-                    "A resume and portfolio structure, plus 3 free resources",
-                  ],
-                ].map(([k, a, b]) => (
-                  <div role="row" key={k}>
-                    <span role="rowheader">{k}</span>
-                    <span role="cell">{a}</span>
-                    <span role="cell">{b}</span>
+              {isFree ? (
+                <>
+                  <h2>Day&nbsp;1, at&nbsp;a&nbsp;glance</h2>
+                  <div className={s["day1SingleGrid"]}>
+                    <div className={s["day1Fact"]}>
+                      <small>When</small>
+                      <p>{day1When}</p>
+                    </div>
+                    <div className={s["day1Fact"]}>
+                      <small>Length</small>
+                      <p>
+                        {total} + {qa}
+                      </p>
+                    </div>
+                    <div className={s["day1Fact"]}>
+                      <small>You learn</small>
+                      <p>Product thinking, human-centric UX &amp; real-world product AI flows</p>
+                    </div>
+                    <div className={s["day1Fact"]}>
+                      <small>You leave with</small>
+                      <p>Clear UX decision frameworks + Resource 01 included free</p>
+                    </div>
                   </div>
-                ))}
-              </div>
+                  <div className={s["day2TeaserStrip"]}>
+                    <Lock size={15} aria-hidden />
+                    <span>
+                      Day 2 Practical Workshop — Sunday, 11:00 AM IST • Unlocked &amp; revealed live
+                      during Saturday’s session
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h2>Day&nbsp;1 vs Day&nbsp;2, at&nbsp;a&nbsp;glance</h2>
+                  <div className={s["table"]} role="table" aria-label="Day 1 and Day 2 comparison">
+                    <div role="row" className={s["tableHead"]}>
+                      <span role="columnheader" />
+                      <span role="columnheader">
+                        <b style={{ background: "#e5e7eb", color: "#374151" }}>COMPLETED</b>
+                        Day 1 • Think
+                      </span>
+                      <span role="columnheader">
+                        <b>YOUR NEXT STEP • {price}</b>
+                        Day 2 • Build
+                      </span>
+                    </div>
+                    {[
+                      ["When", "Saturday • 6:30 PM IST", day2When],
+                      ["Length", "45 min + Q&A", total],
+                      [
+                        "You learn",
+                        "Product thinking, human-centric UX & real-world product AI",
+                        "ATS-Ready Resume Draft (~10 mins with AI), Design Storytelling & AI Portfolio Landing",
+                      ],
+                      [
+                        "You leave with",
+                        "Clearer UX thinking + Resource 01",
+                        "Resume & portfolio structure + all 3 Career Resources unlocked",
+                      ],
+                    ].map(([k, a, b]) => (
+                      <div role="row" key={k}>
+                        <span role="rowheader">{k}</span>
+                        <span role="cell" style={{ color: "#6b7280" }}>
+                          {a}
+                        </span>
+                        <span role="cell" style={{ fontWeight: 500 }}>
+                          {b}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </section>
@@ -631,13 +1010,73 @@ export function PaidWebinar({
           data-reveal=""
         >
           <div className={s["container"]}>
-            <p className={s["eyebrow"]}>Included with your seat</p>
+            <p className={s["eyebrow"]}>
+              {isFree ? "Included with Day 1 & beyond" : "Included with your seat"}
+            </p>
             <h2>3 Career Resources You Take Home</h2>
             <p className={s["sectionSub"]}>
-              Practical guides you can keep using after the weekend. Shared with live attendees
-              during Day 2.
+              {isFree
+                ? "Attend Day 1 live to receive Resource 01 free and learn how to unlock Resources 02 & 03."
+                : "Practical guides you keep using after the session. All 3 resources are unlocked for Day 2 attendees."}
             </p>
-            <ResourceStack />
+            <div className={s["resourcesGrid"]}>
+              {resources.map((r, i) => {
+                const locked = isFree && i > 0;
+                const badgeText = isFree
+                  ? i === 0
+                    ? "INCLUDED FREE • DAY 1"
+                    : `Locked Resource 0${i + 1}`
+                  : i === 0
+                    ? "Included (Recap from Day 1)"
+                    : `Unlocked in Day 2 • ${price}`;
+                return (
+                  <article key={r.title} className={s["resourceCard"]}>
+                    <div className={locked ? s["resourceBlurred"] : undefined} aria-hidden={locked}>
+                      <div className={s["resourceMedia"]}>
+                        <img
+                          src={r.cover}
+                          alt={locked ? "" : `Preview of ${r.title}`}
+                          width={600}
+                          height={849}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                        <div className={s["resourceFade"]} />
+                      </div>
+                      <div className={s["resourceBody"]}>
+                        <span
+                          className={`${s["resourceBadge"]} ${!isFree && i === 0 ? s["resourceBadgeNeutral"] : ""}`}
+                        >
+                          0{i + 1} • {locked ? "Locked Preview" : badgeText}
+                        </span>
+                        <h3>{locked ? `Career Resource 0${i + 1}` : r.title}</h3>
+                        <p>
+                          {locked
+                            ? "Guided framework template unlocked with next-step details shared live on Saturday."
+                            : r.text}
+                        </p>
+                      </div>
+                    </div>
+                    {locked && (
+                      <>
+                        <div className={s["resourceLockOverlay"]}>
+                          <div className={s["lockCard"]}>
+                            <span className={s["lockBadge"]}>
+                              <Lock size={13} aria-hidden /> Locked Resource 0{i + 1}
+                            </span>
+                            <span>Unlock details shared live</span>
+                          </div>
+                        </div>
+                        <p className={s["srOnly"]}>
+                          Locked Resource 0{i + 1}. Unlock details are shared live during Saturday’s
+                          Day 1 session.
+                        </p>
+                      </>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
           </div>
         </section>
 
@@ -649,7 +1088,11 @@ export function PaidWebinar({
           </div>
         </section>
 
-        <section id="reviews" className={`${s["section"]} ${s["mesh"]} ${s["reveal"]}`} data-reveal="">
+        <section
+          id="reviews"
+          className={`${s["section"]} ${s["mesh"]} ${s["reveal"]}`}
+          data-reveal=""
+        >
           <div className={s["container"]}>
             <p className={s["eyebrow"]}>Attendee stories</p>
             <h2>What Past Attendees Say</h2>
@@ -664,16 +1107,26 @@ export function PaidWebinar({
           <div className={`${s["container"]} ${s["details"]}`}>
             <div>
               <p className={`${s["eyebrow"]} ${s["left"]}`}>Your seat</p>
-              <h2 className={s["left"]}>A small commitment. A full weekend of clarity.</h2>
+              <h2 className={s["left"]}>
+                {isFree
+                  ? "A focused live session. Zero cost to join."
+                  : "A small commitment. Hands-on execution."}
+              </h2>
               <dl>
-                {(
-                  [
-                    [CalendarDays, "Day 1", day1When],
-                    [CalendarDays, "Day 2", day2When],
-                    [Clock3, "Length", `${total}, 45 min each day`],
-                    [Languages, "Language", languageBadge],
-                    [Users, "Seats", seats],
-                  ] as [LucideIcon, string, string][]
+                {(isFree
+                  ? ([
+                      [CalendarDays, "Day 1", day1When],
+                      [Clock3, "Length", `${total} + ${qa}`],
+                      [Languages, "Language", languageBadge],
+                      [Users, "Seats", seats],
+                    ] as [LucideIcon, string, string][])
+                  : ([
+                      [CalendarDays, "Day 1", "Saturday • 6:30 PM IST (Completed / Recap)"],
+                      [CalendarDays, "Day 2", day2When],
+                      [Clock3, "Length", `${total} + ${qa}`],
+                      [Languages, "Language", languageBadge],
+                      [Users, "Seats", seats],
+                    ] as [LucideIcon, string, string][])
                 ).map(([Icon, k, v]) => (
                   <div key={k}>
                     <Icon size={18} />
@@ -685,28 +1138,53 @@ export function PaidWebinar({
             </div>
             <aside className={s["plan"]}>
               <div className={s["planBox"]} data-cta-zone="">
-                <span>Weekend pass</span>
-                <strong>
-                  {price}
-                  <small> for both days</small>
-                </strong>
-                <p>Fully adjusted against your cohort fee if you choose to enroll later.</p>
+                <span>{isFree ? "Free seat registration" : "Day 2 live workshop"}</span>
+                {isFree ? (
+                  <strong>
+                    FREE
+                    <small> zero cost to join</small>
+                  </strong>
+                ) : (
+                  <strong>
+                    {price}
+                    <small> for Day 2 seat</small>
+                  </strong>
+                )}
+                <p>
+                  {isFree
+                    ? "Reserve your spot in under a minute and join our WhatsApp community for session updates."
+                    : "Fully adjusted against your cohort fee if you choose to enroll later."}
+                </p>
                 {cta()}
               </div>
               <ul>
-                {[
-                  `Day 1 live session with ${qa}`,
-                  "Day 2 live resume and portfolio build",
-                  "3 career resources to keep",
-                  "Private WhatsApp group after payment",
-                ].map((t) => (
+                {(isFree
+                  ? [
+                      `Day 1 live session (${day1When})`,
+                      `Product thinking, UX & real-world AI + ${qa}`,
+                      "Resource 01 (UI/UX + AI Designer Roadmap) included free",
+                      "Free WhatsApp community updates",
+                    ]
+                  : [
+                      `Day 2 hands-on build (${day2When})`,
+                      "ATS-Ready UX Resume Draft (~10 mins with AI) & AI Portfolio",
+                      "All 3 career resources unlocked",
+                      "Private Paid WhatsApp Group after payment",
+                    ]
+                ).map((t) => (
                   <li key={t}>
                     <Check size={17} />
                     {t}
                   </li>
                 ))}
               </ul>
-              {waitlist && <p className={s["note"]}>No payment is taken for the interest list.</p>}
+              {waitlist && (
+                <p className={s["note"]}>
+                  {isFree
+                    ? "Seats are full. Leave your details to get notified first on WhatsApp."
+                    : "No payment is taken for the interest list."}
+                </p>
+              )}
             </aside>
           </div>
         </section>
@@ -730,7 +1208,11 @@ export function PaidWebinar({
             </div>
             <div className={s["bottom"]} data-cta-zone="">
               <BadgeCheck size={28} />
-              <h3>Ready for a weekend that changes how you design?</h3>
+              <h3>
+                {isFree
+                  ? "Ready to rethink how you design with AI?"
+                  : "Ready for your next step? Build it live on Day 2."}
+              </h3>
               <p>
                 {seats} • {languageBadge}
               </p>
@@ -772,8 +1254,13 @@ export function PaidWebinar({
             <p className="text-ink-foreground/50">Craft to Career</p>
             <ul className="mt-2">
               <li>
-                <a href={SUPPORT} target="_blank" rel="noopener noreferrer" className={footerLink}>
-                  WhatsApp support
+                <a
+                  href={supportHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={footerLink}
+                >
+                  {isFree ? "WhatsApp community" : "WhatsApp support"}
                 </a>
               </li>
               <li>
@@ -802,21 +1289,24 @@ export function PaidWebinar({
         inert={heroVisible}
       >
         <div>
-          <strong>
-            {price} • {total}
-          </strong>
-          <small>{settings.webinar_date_label ? `${date} • ${seats}` : seats}</small>
+          <strong>{mobileBarTitle}</strong>
+          <small>{mobileBarSub}</small>
         </div>
         {cta()}
       </div>
-      <Registration
-        open={modal}
-        onOpenChange={setModal}
-        settings={settings}
-        date={date}
-        start={start}
-      />
-      {paymentRef && <PaymentReturn paymentRef={paymentRef} track={track} />}
+      {!isFree && paid && (
+        <>
+          <Registration
+            open={modal}
+            onOpenChange={setModal}
+            settings={paid}
+            date={paidDate}
+            start={paidStart}
+            day2When={day2When}
+          />
+          {paymentRef && <PaymentReturn paymentRef={paymentRef} track={track} />}
+        </>
+      )}
     </div>
   );
 }
@@ -836,15 +1326,27 @@ function DayHead({
   when,
   length,
   title,
+  badge,
+  badgeTone,
 }: {
   n: number;
   when: string;
   length: string;
   title: string;
+  badge?: string;
+  badgeTone?: "done" | "next";
 }) {
   return (
     <div className={s["dayHead"]}>
-      <span className={s["dayNo"]}>Day {n}</span>
+      <div className={s["dayHeadBadges"]}>
+        <span className={s["dayNo"]}>Day {n}</span>
+        {badge && (
+          <span className={badgeTone === "done" ? s["stepPillDone"] : s["stepPillNext"]}>
+            {badgeTone === "done" && <CheckCircle2 size={12} aria-hidden />}
+            {badge}
+          </span>
+        )}
+      </div>
       <h3>{title}</h3>
       <p>
         <CalendarDays size={14} /> {when}
@@ -869,53 +1371,6 @@ function Ring({ value, size, muted = false }: { value: number; size: number; mut
       </svg>
       <b>{value}%</b>
     </span>
-  );
-}
-
-function ResourceStack() {
-  const [active, setActive] = useState(0);
-  const n = resources.length;
-  const current = resources[active] ?? resources[0]!;
-  return (
-    <div className={s["stackWrap"]}>
-      <div className={s["stack"]}>
-        {resources.map((r, i) => {
-          const k = (i - active + n) % n;
-          return (
-            <article
-              key={r.title}
-              className={s["sheet"]}
-              aria-hidden={k !== 0}
-              style={{ zIndex: n - k, "--k": k } as CSSProperties}
-            >
-              <img src={r.cover} alt="" width={600} height={849} loading="lazy" decoding="async" />
-              <small>Resource 0{i + 1}</small>
-              <h3>{r.title}</h3>
-              <p>{r.text}</p>
-            </article>
-          );
-        })}
-      </div>
-      <p className={s["srOnly"]} aria-live="polite">
-        Showing {current.title}
-      </p>
-      <div className={s["arrows"]}>
-        <button
-          type="button"
-          aria-label="Previous resource"
-          onClick={() => setActive((active - 1 + n) % n)}
-        >
-          <ArrowLeft size={18} />
-        </button>
-        <button
-          type="button"
-          aria-label="Next resource"
-          onClick={() => setActive((active + 1) % n)}
-        >
-          <ArrowRight size={18} />
-        </button>
-      </div>
-    </div>
   );
 }
 
@@ -1111,12 +1566,14 @@ function Registration({
   settings,
   date,
   start,
+  day2When,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   settings: PublicPaidSettings;
   date: string;
   start: string;
+  day2When: string;
 }) {
   const [values, setValues] = useState({
     name: "",
@@ -1198,7 +1655,7 @@ function Registration({
               <div className={s["modalPills"]}>
                 <span className={s["pill"]}>
                   <CalendarDays size={14} />
-                  {settings.webinar_date_label ? `${date} • ${start}` : date}
+                  {day2When || (settings.webinar_date_label ? `${date} • ${start}` : date)}
                 </span>
                 <span className={s["pill"]}>
                   <Users size={14} />
@@ -1206,122 +1663,122 @@ function Registration({
                 </span>
               </div>
               <p className={s["modalNote"]}>
-                Day 1 Saturday and Day 2 Sunday, both included.{" "}
-                {paidPrice(settings.ticket_price_paise)} adjusted if joining the cohort.
+                Day 2 Live Hands-On Workshop. {paidPrice(settings.ticket_price_paise)} adjusted if
+                joining the cohort.
               </p>
               <div className={s["modalForm"]}>
-              <div className={s["modalField"]}>
-                <label htmlFor="paid-name">Full Name</label>
-                <input
-                  id="paid-name"
-                  type="text"
-                  placeholder="Enter your full name"
-                  autoComplete="name"
-                  maxLength={100}
-                  value={values.name}
-                  onChange={(e) => setValues({ ...values, name: e.target.value })}
-                  aria-invalid={!!errors["name"]}
-                  aria-describedby={errors["name"] ? "error-name" : undefined}
-                />
-                {errors["name"] && (
-                  <p className={s["error"]} id="error-name">
-                    {errors["name"]}
-                  </p>
-                )}
-              </div>
-              <div className={s["modalField"]}>
-                <label htmlFor="paid-phone">WhatsApp Number</label>
-                <div className={s["phoneRow"]}>
+                <div className={s["modalField"]}>
+                  <label htmlFor="paid-name">Full Name</label>
+                  <input
+                    id="paid-name"
+                    type="text"
+                    placeholder="Enter your full name"
+                    autoComplete="name"
+                    maxLength={100}
+                    value={values.name}
+                    onChange={(e) => setValues({ ...values, name: e.target.value })}
+                    aria-invalid={!!errors["name"]}
+                    aria-describedby={errors["name"] ? "error-name" : undefined}
+                  />
+                  {errors["name"] && (
+                    <p className={s["error"]} id="error-name">
+                      {errors["name"]}
+                    </p>
+                  )}
+                </div>
+                <div className={s["modalField"]}>
+                  <label htmlFor="paid-phone">WhatsApp Number</label>
+                  <div className={s["phoneRow"]}>
+                    <Select
+                      value={values.countryCode}
+                      onValueChange={(countryCode) => setValues({ ...values, countryCode })}
+                    >
+                      <SelectTrigger
+                        id="paid-country"
+                        className={s["countrySelect"]}
+                        aria-label="Country code"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {paidCountryCodes.map((c) => (
+                          <SelectItem value={c.code} key={c.code}>
+                            {c.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <input
+                      id="paid-phone"
+                      type="tel"
+                      inputMode="tel"
+                      placeholder={values.countryCode === "+91" ? "98765 43210" : "WhatsApp number"}
+                      autoComplete="tel-national"
+                      maxLength={values.countryCode === "+91" ? 10 : 15}
+                      value={values.phone}
+                      onChange={(e) => setValues({ ...values, phone: e.target.value })}
+                      aria-invalid={!!errors["phone"]}
+                      aria-describedby={errors["phone"] ? "error-phone" : undefined}
+                    />
+                  </div>
+                  {errors["phone"] && (
+                    <p className={s["error"]} id="error-phone">
+                      {errors["phone"]}
+                    </p>
+                  )}
+                </div>
+                <div className={s["modalField"]}>
+                  <label htmlFor="paid-email">Email Address</label>
+                  <input
+                    id="paid-email"
+                    type="email"
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    maxLength={254}
+                    value={values.email}
+                    onChange={(e) => setValues({ ...values, email: e.target.value })}
+                    aria-invalid={!!errors["email"]}
+                    aria-describedby={errors["email"] ? "error-email" : undefined}
+                  />
+                  {errors["email"] && (
+                    <p className={s["error"]} id="error-email">
+                      {errors["email"]}
+                    </p>
+                  )}
+                </div>
+                <div className={s["modalField"]}>
+                  <label htmlFor="paid-background">Current Profession / Background</label>
                   <Select
-                    value={values.countryCode}
-                    onValueChange={(countryCode) => setValues({ ...values, countryCode })}
+                    value={values.background}
+                    onValueChange={(background) => setValues({ ...values, background })}
                   >
                     <SelectTrigger
-                      id="paid-country"
-                      className={s["countrySelect"]}
-                      aria-label="Country code"
+                      id="paid-background"
+                      className={s["bgSelect"]}
+                      aria-invalid={!!errors["background"]}
+                      aria-describedby={errors["background"] ? "error-background" : undefined}
                     >
-                      <SelectValue />
+                      <SelectValue placeholder="Choose your background" />
                     </SelectTrigger>
                     <SelectContent>
-                      {paidCountryCodes.map((c) => (
-                        <SelectItem value={c.code} key={c.code}>
-                          {c.label}
+                      {paidBackgrounds.map((b) => (
+                        <SelectItem value={b} key={b}>
+                          {b}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <input
-                    id="paid-phone"
-                    type="tel"
-                    inputMode="tel"
-                    placeholder={values.countryCode === "+91" ? "98765 43210" : "WhatsApp number"}
-                    autoComplete="tel-national"
-                    maxLength={values.countryCode === "+91" ? 10 : 15}
-                    value={values.phone}
-                    onChange={(e) => setValues({ ...values, phone: e.target.value })}
-                    aria-invalid={!!errors["phone"]}
-                    aria-describedby={errors["phone"] ? "error-phone" : undefined}
-                  />
+                  {errors["background"] && (
+                    <p className={s["error"]} id="error-background">
+                      {errors["background"]}
+                    </p>
+                  )}
                 </div>
-                {errors["phone"] && (
-                  <p className={s["error"]} id="error-phone">
-                    {errors["phone"]}
+                {failure && (
+                  <p className={s["error"]} role="alert">
+                    {failure.message}
                   </p>
                 )}
-              </div>
-              <div className={s["modalField"]}>
-                <label htmlFor="paid-email">Email Address</label>
-                <input
-                  id="paid-email"
-                  type="email"
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                  maxLength={254}
-                  value={values.email}
-                  onChange={(e) => setValues({ ...values, email: e.target.value })}
-                  aria-invalid={!!errors["email"]}
-                  aria-describedby={errors["email"] ? "error-email" : undefined}
-                />
-                {errors["email"] && (
-                  <p className={s["error"]} id="error-email">
-                    {errors["email"]}
-                  </p>
-                )}
-              </div>
-              <div className={s["modalField"]}>
-                <label htmlFor="paid-background">Current Profession / Background</label>
-                <Select
-                  value={values.background}
-                  onValueChange={(background) => setValues({ ...values, background })}
-                >
-                  <SelectTrigger
-                    id="paid-background"
-                    className={s["bgSelect"]}
-                    aria-invalid={!!errors["background"]}
-                    aria-describedby={errors["background"] ? "error-background" : undefined}
-                  >
-                    <SelectValue placeholder="Choose your background" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {paidBackgrounds.map((b) => (
-                      <SelectItem value={b} key={b}>
-                        {b}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {errors["background"] && (
-                  <p className={s["error"]} id="error-background">
-                    {errors["background"]}
-                  </p>
-                )}
-              </div>
-              {failure && (
-                <p className={s["error"]} role="alert">
-                  {failure.message}
-                </p>
-              )}
               </div>
             </div>
             <div className={s["modalFooter"]}>
@@ -1369,7 +1826,9 @@ function PaymentReturn({ paymentRef, track }: { paymentRef: string; track: PaidT
     retry: false,
     refetchOnWindowFocus: false,
     refetchInterval: (q) =>
-      timedOut || q.state.data?.status === "paid" || q.state.data?.status === "unpaid" ? false : 3000,
+      timedOut || q.state.data?.status === "paid" || q.state.data?.status === "unpaid"
+        ? false
+        : 3000,
   });
   const status = query.data?.status;
   const waiting = valid && status !== "paid" && status !== "unpaid" && !timedOut && !query.isError;
