@@ -42,6 +42,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { PolicyDialog, type PolicyKey } from "@/components/PolicyDialog";
+import { SmoothScroll } from "@/components/landing/SmoothScroll";
 import { SocialLinks } from "@/components/site/SocialLinks";
 import {
   getPaidWebinar,
@@ -64,6 +65,7 @@ import suresh from "@/assets/suresh-babu-portrait.webp";
 import nitya from "@/assets/nitya-portrait.webp";
 import roadmapCover from "@/assets/resource-roadmap.webp";
 import resumeCover from "@/assets/resource-resume.webp";
+import caseStudyCover from "@/assets/resource-case-study.webp";
 import narenFace from "@/assets/naren-footer-face.webp";
 import srideviFace from "@/assets/sridevi-footer-face.webp";
 import karthikPhoto from "@/assets/karthik-avatar.webp";
@@ -131,7 +133,7 @@ const resources = [
     text: "The structure and wording we use in the live resume rebuild.",
   },
   {
-    cover: null,
+    cover: caseStudyCover,
     short: "Case Study",
     title: "Decision-Led Portfolio & Case Study Structure",
     text: "A clear order for telling the story behind your design decisions.",
@@ -278,7 +280,7 @@ export function WebinarLanding({
           }
         }
       },
-      { threshold: 0.05, rootMargin: "0px 0px -36px 0px" },
+      { threshold: 0.02, rootMargin: "0px 0px -24px 0px" },
     );
     for (const item of items) {
       if (item.dataset["revealed"] !== "true") observer.observe(item);
@@ -441,838 +443,812 @@ export function WebinarLanding({
   const supportHref = isFree ? free?.whatsappUrl || SUPPORT : SUPPORT;
 
   return (
-    <div
-      ref={pageRef}
-      className={s["page"]}
-      data-mode={mode}
-      data-testid={
-        isFree
-          ? hydrated
-            ? "free-webinar-ready"
-            : "free-webinar-loading"
-          : hydrated
-            ? "paid-webinar-ready"
-            : "paid-webinar-loading"
-      }
-    >
-      <header className={s["nav"]}>
-        <div className={s["navInner"]}>
-          <button
-            type="button"
-            aria-label="Back to top"
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          >
-            <img
-              className={s["logo"]}
-              src={logoDark}
-              width={124}
-              height={40}
-              alt="Craft to Career"
-            />
-          </button>
-          <nav
-            className={s["links"]}
-            aria-label={isFree ? "Webinar sections" : "Paid webinar sections"}
-          >
-            {headerNav.map(([name, id]) => (
-              <a key={id} href={`#${id}`} onClick={scrollTo(id)}>
-                {name}
-              </a>
-            ))}
-          </nav>
-          {cta(true)}
-        </div>
-      </header>
-      <main>
-        <section id="overview" className={`${s["hero"]} ${s["mesh"]}`}>
-          <div className={s["container"]}>
-            <div className={s["badge"]}>
-              <span className={s["dot"]} />
-              {isFree
-                ? `FREE LIVE IN ${track === "tamil" ? "TAMIL" : "ENGLISH"} • DAY 1 • ${total}`
-                : `PAID LIVE WORKSHOP • ${price} • DAY 2`}
-            </div>
-            <h1>
-              <span>
-                <i>Design Better.</i> <i>Think Better.</i>
-              </span>
-              <strong>Use AI Smarter.</strong>
-            </h1>
-            <p className={s["sub"]}>
-              {isFree
-                ? `Join Saturday’s free live Day 1 session on product thinking, human-centric UX, real-world AI workflows, and open Q&A, plus a peek at our next-step hands-on build.`
-                : `You finished Day 1 clarity on Saturday. On Sunday morning, watch us build an ATS-ready UX resume draft in about 10 minutes with AI, shape design storytelling, and map your portfolio landing live.`}
-            </p>
-            <div className={s["actions"]} ref={heroRef} data-cta-zone="">
-              {cta()}
-              <a
-                className={s["heroSecondaryCta"]}
-                href="#what-youll-learn"
-                onClick={scrollTo("what-youll-learn")}
-              >
-                {isFree ? "View Day 1 Agenda" : "View Day 2 Agenda"}
-              </a>
-            </div>
-            {!isFree && (
-              <p className={s["heroMicro"]}>
-                {price} commitment seat • Fully adjusted against your cohort fee if you choose to
-                join later.
-              </p>
-            )}
-            <ul className={s["meta"]}>
-              <li>
-                <CalendarDays size={15} />
-                {heroScheduleDisplay}
-              </li>
-              <li>
-                <Languages size={15} />
-                {languageBadge}
-              </li>
-              <li>
-                <Users size={15} />
-                {seats}
-              </li>
-              {!isFree && (
-                <li>
-                  <Sparkles size={15} />
-                  {price} Entry
-                </li>
-              )}
-            </ul>
-
-            {isFree ? (
-              <div className={s["stepStrip"]}>
-                <div className={`${s["stepCard"]} ${s["stepActive"]}`}>
-                  <div className={s["stepTop"]}>
-                    <span className={s["stepKicker"]}>Day 1 • {day1When}</span>
-                    <span className={s["stepPillNext"]}>FREE • LIVE SESSION</span>
-                  </div>
-                  <h3>Think Before You Design</h3>
-                  <p>Product thinking, modern UX + AI clarity, real-world flows &amp; {qa}.</p>
-                </div>
-                <div className={`${s["stepCard"]} ${s["stepMuted"]}`}>
-                  <div className={s["blurredInner"]} aria-hidden="true">
-                    <div className={s["stepTop"]}>
-                      <span className={s["stepKicker"]}>Hands-on follow-up session</span>
-                    </div>
-                    <h3>Next-Step Practical Workshop</h3>
-                    <p>Guided workflow walkthrough revealed live during Saturday’s session.</p>
-                  </div>
-                  <div className={s["lockOverlay"]}>
-                    <div className={s["lockCard"]}>
-                      <span className={s["lockBadge"]}>
-                        <Lock size={13} aria-hidden /> Day 2: Sunday, 11:00 AM IST
-                      </span>
-                      <span>Hands-On AI Build • Revealed live on Saturday</span>
-                    </div>
-                  </div>
-                  <p className={s["srOnly"]}>
-                    Day 2 is scheduled for Sunday at 11:00 AM IST and its hands-on build details are
-                    revealed live during Saturday’s session.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className={s["stepper"]}>
-                <div className={s["stepItem"]}>
-                  <div className={s["stepNodeCol"]}>
-                    <span className={s["stepNodeDone"]} aria-hidden>
-                      <Check size={14} strokeWidth={2.5} />
-                    </span>
-                    <span className={s["stepConnector"]} aria-hidden />
-                  </div>
-                  <div className={`${s["stepCard"]} ${s["stepMuted"]}`}>
-                    <div className={s["stepHeadLine"]}>
-                      <h3>Think Before You Design</h3>
-                      <span className={s["stepPillDone"]}>
-                        <Check size={11} strokeWidth={2.5} aria-hidden /> Completed
-                      </span>
-                    </div>
-                    <p className={s["stepKicker"]}>Saturday · 6:30 PM IST</p>
-                    <p>Product thinking, UX clarity, and real-world product AI.</p>
-                  </div>
-                </div>
-                <div className={s["stepItem"]}>
-                  <div className={s["stepNodeCol"]}>
-                    <span className={s["stepNodeActive"]} aria-hidden>
-                      2
-                    </span>
-                  </div>
-                  <div className={`${s["stepCard"]} ${s["stepActive"]}`}>
-                    <div className={s["stepHeadLine"]}>
-                      <h3>Build It Live with AI</h3>
-                      <span className={s["stepPillNext"]}>YOUR NEXT STEP</span>
-                    </div>
-                    <p className={s["stepKicker"]}>{day2When}</p>
-                    <p>ATS-ready UX resume (~10 mins with AI), storytelling, and portfolio.</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className={s["hostedBy"]}>
-              <span className={s["avatars"]}>
-                {people.map((p) => (
-                  <img key={p.name} src={p.photo} alt="" width={36} height={36} />
-                ))}
-              </span>
-              Hosted live by Suresh Babu and Nitya
-            </div>
-            <div className={s["floats"]} aria-hidden>
-              {isFree ? (
-                <>
-                  <div className={`${s["float"]} ${s["floatLeft"]}`}>
-                    <small>Live Session</small>
-                    <strong>{total}</strong>
-                    <small>Plus {qa}</small>
-                  </div>
-                  <div className={`${s["float"]} ${s["floatRight"]}`}>
-                    <small>Day 1 Format</small>
-                    <strong>FREE</strong>
-                    <span className={s["legend"]}>
-                      <i /> Thinking <i /> AI UX
-                    </span>
-                    <div className={s["bars"]}>
-                      {[28, 42, 36, 54, 44, 60].map((h, i) => (
-                        <b key={i} style={{ height: h }} data-alt={i > 2 ? "" : undefined} />
-                      ))}
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className={`${s["float"]} ${s["floatLeft"]}`}>
-                    <small>ATS Score</small>
-                    <Ring value={92} size={96} />
-                    <small>Resume, rebuilt live</small>
-                  </div>
-                  <div className={`${s["float"]} ${s["floatRight"]}`}>
-                    <small>Live Time</small>
-                    <strong>{total}</strong>
-                    <span className={s["legend"]}>
-                      <i /> Day 1 <i /> Day 2
-                    </span>
-                    <div className={s["bars"]}>
-                      {[30, 44, 36, 52, 40, 58, 46, 62].map((h, i) => (
-                        <b key={i} style={{ height: h }} data-alt={i > 3 ? "" : undefined} />
-                      ))}
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </section>
-
-        <section id="what-youll-learn" className={`${s["section"]} ${s["reveal"]}`} data-reveal="">
-          <div className={s["container"]}>
-            <p className={s["eyebrow"]}>Less screens. More clarity.</p>
-            <h2>What You’ll Learn in {total}</h2>
-            <p className={`${s["sectionSub"]} ${s["learnSub"]}`}>
-              {isFree
-                ? "Focused live clarity on Saturday covering product thinking, human-centric UX, real-world AI, and open Q&A."
-                : "Day 1 builds the thinking lens. Day 2 turns that lens into a live AI resume and portfolio build."}
-            </p>
-
-            <div className={!isFree ? s["dayWrapMuted"] : undefined}>
-              <DayHead
-                n={1}
-                when={day1When}
-                length={isFree ? `${total} + ${qa}` : `45 min + ${qa}`}
-                title="Think before you design"
-                {...(!isFree ? { badge: "Completed", badgeTone: "done" as const } : {})}
+    <>
+      <SmoothScroll />
+      <div
+        ref={pageRef}
+        className={s["page"]}
+        data-mode={mode}
+        data-testid={
+          isFree
+            ? hydrated
+              ? "free-webinar-ready"
+              : "free-webinar-loading"
+            : hydrated
+              ? "paid-webinar-ready"
+              : "paid-webinar-loading"
+        }
+      >
+        <header className={s["nav"]}>
+          <div className={s["navInner"]}>
+            <button
+              type="button"
+              aria-label="Back to top"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            >
+              <img
+                className={s["logo"]}
+                src={logoDark}
+                width={124}
+                height={40}
+                alt="Craft to Career"
               />
-              <div className={`${s["bento"]} ${s["dayGridTight"]}`}>
-                <article className={`${s["card"]} ${s["reveal"]}`} data-reveal="">
-                  <div className={s["cardText"]}>
-                    <IconTile icon={Lightbulb} />
-                    <h3>Product Thinking</h3>
-                    <p>Start from the problem, the user and the business, not from the screen.</p>
-                  </div>
-                  <div className={s["visual"]} aria-hidden>
-                    <div className={s["board"]}>
-                      <span className={s["boardTitle"]}>Problem first, screen later</span>
-                      {["Who is it for?", "What is the problem?", "Why does it matter?"].map(
-                        (t, i) => (
-                          <div key={t} className={s["boardRow"]}>
-                            <em>{i + 1}</em>
-                            <span>{t}</span>
-                            <i className={s["shimmer"]} />
-                          </div>
-                        ),
-                      )}
-                    </div>
-                  </div>
-                </article>
-                <article className={`${s["card"]} ${s["reveal"]}`} data-reveal="" data-delay="1">
-                  <div className={s["cardText"]}>
-                    <IconTile icon={HeartHandshake} />
-                    <h3>Human Centric UX</h3>
-                    <p>Design for how people actually feel and behave while using a product.</p>
-                  </div>
-                  <div className={s["visual"]} aria-hidden>
-                    <div className={s["board"]}>
-                      {[
-                        ["Effort", 28],
-                        ["Clarity", 86],
-                        ["Trust", 74],
-                      ].map(([name, v]) => (
-                        <div key={name} className={s["meter"]}>
-                          <span>{name}</span>
-                          <i>
-                            <b style={{ width: `${v}%` }} />
-                          </i>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </article>
-                <article className={`${s["card"]} ${s["reveal"]}`} data-reveal="" data-delay="2">
-                  <div className={s["cardText"]}>
-                    <IconTile icon={Sparkles} />
-                    <h3>Real-World Product AI</h3>
-                    <p>
-                      See how real apps across E-Commerce, Quick Commerce &amp; Healthcare apply AI.
-                    </p>
-                  </div>
-                  <div className={s["visual"]} aria-hidden>
-                    <div className={s["slides"]}>
-                      {["E-Com", "Quick Com", "Healthcare"].map((t, i) => (
-                        <div key={t}>
-                          <em>0{i + 1}</em>
-                          {t}
-                          <i className={s["shimmer"]} />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </article>
-                <article
-                  className={`${s["card"]} ${s["full"]} ${s["strip"]} ${s["reveal"]}`}
-                  data-reveal=""
+            </button>
+            <nav
+              className={s["links"]}
+              aria-label={isFree ? "Webinar sections" : "Paid webinar sections"}
+            >
+              {headerNav.map(([name, id]) => (
+                <a key={id} href={`#${id}`} onClick={scrollTo(id)}>
+                  {name}
+                </a>
+              ))}
+            </nav>
+            {cta(true)}
+          </div>
+        </header>
+        <main>
+          <section id="overview" className={`${s["hero"]} ${s["mesh"]}`}>
+            <div className={s["container"]}>
+              <div className={s["badge"]}>
+                <span className={s["dot"]} />
+                {isFree
+                  ? `FREE LIVE IN ${track === "tamil" ? "TAMIL" : "ENGLISH"} • DAY 1 • ${total}`
+                  : `PAID LIVE WORKSHOP • ${price} • DAY 2`}
+              </div>
+              <h1>
+                <span>
+                  <i>Design Better.</i> <i>Think Better.</i>
+                </span>
+                <strong>Use AI Smarter.</strong>
+              </h1>
+              <p className={s["sub"]}>
+                {isFree
+                  ? `Join Saturday’s free live Day 1 session on product thinking, human-centric UX, real-world AI workflows, and open Q&A, plus a peek at our next-step hands-on build.`
+                  : `You finished Day 1 clarity on Saturday. On Sunday morning, watch us build an ATS-ready UX resume draft in about 10 minutes with AI, shape design storytelling, and map your portfolio landing live.`}
+              </p>
+              <div className={s["actions"]} ref={heroRef} data-cta-zone="">
+                {cta()}
+                <a
+                  className={s["heroSecondaryCta"]}
+                  href="#what-youll-learn"
+                  onClick={scrollTo("what-youll-learn")}
                 >
-                  <IconTile icon={MessagesSquare} />
-                  <div>
-                    <h3>{qa}, live</h3>
-                    <p>
-                      {isFree
-                        ? "Ask your questions directly, claim Resource 01 free, and get a peek at Day 2."
-                        : "Saturday clarity wrapped up. Everything we build live on Day 2 starts right from here."}
-                    </p>
-                  </div>
-                </article>
+                  {isFree ? "View Day 1 Agenda" : "View Day 2 Agenda"}
+                </a>
               </div>
-            </div>
+              {!isFree && (
+                <p className={s["heroMicro"]}>
+                  {price} commitment seat • Fully adjusted against your cohort fee if you choose to
+                  join later.
+                </p>
+              )}
+              <ul className={s["meta"]}>
+                <li>
+                  <CalendarDays size={15} />
+                  {heroScheduleDisplay}
+                </li>
+                <li>
+                  <Languages size={15} />
+                  {languageBadge}
+                </li>
+                <li>
+                  <Users size={15} />
+                  {seats}
+                </li>
+                {!isFree && (
+                  <li>
+                    <Sparkles size={15} />
+                    {price} Entry
+                  </li>
+                )}
+              </ul>
 
-            {isFree ? (
-              <div style={{ marginTop: 28 }}>
-                <div className={s["blurredZone"]}>
-                  <div className={s["blurredInner"]} aria-hidden="true">
-                    <div className={s["bento"]}>
-                      <article className={`${s["card"]} ${s["wide"]}`}>
-                        <div className={s["cardText"]}>
-                          <h3>Hands-On Guided Workflow Session</h3>
-                          <p>
-                            Live practical walkthrough and guided step-by-step demonstration shared
-                            during the session.
-                          </p>
-                        </div>
-                        <div className={s["visual"]}>
-                          <div className={s["board"]}>
-                            <i className={s["shimmer"]} />
-                            <i className={s["shimmer"]} />
-                          </div>
-                        </div>
-                      </article>
-                      <article className={s["card"]}>
-                        <div className={s["cardText"]}>
-                          <h3>Live Practical Build &amp; Q&amp;A</h3>
-                          <p>Interactive structure walkthrough revealed to Day 1 attendees.</p>
-                        </div>
-                      </article>
-                    </div>
-                  </div>
-                  <div className={s["lockOverlay"]}>
-                    <div className={s["lockCard"]}>
-                      <span className={s["lockBadge"]}>
-                        <Lock size={14} aria-hidden /> Day 2: Sunday, 11:00 AM IST
-                      </span>
-                      <strong>Hands-On AI Build</strong>
-                      <span>
-                        Hands-On AI Build • Details shared live on Saturday at the end of Day 1.
-                      </span>
-                    </div>
-                  </div>
-                  <p className={s["srOnly"]}>
-                    Day 2 is a hands-on AI build scheduled for Sunday at 11:00 AM IST. Full details
-                    are revealed live at the end of Saturday’s Day 1 session.
-                  </p>
-                </div>
+              <div className={s["hostedBy"]}>
+                <span className={s["avatars"]}>
+                  {people.map((p) => (
+                    <img key={p.name} src={p.photo} alt="" width={36} height={36} />
+                  ))}
+                </span>
+                Hosted live by Suresh Babu and Nitya
               </div>
-            ) : (
-              <div className={s["dayWrapNext"]}>
-                <DayHead
-                  n={2}
-                  when={day2When}
-                  length={total}
-                  title="Build it live with AI"
-                  badge="YOUR NEXT STEP"
-                  badgeTone="next"
-                />
-                <div className={`${s["bento"]} ${s["dayGridTight"]}`}>
-                  <article
-                    className={`${s["card"]} ${s["wide"]} ${s["dayNextCard"]} ${s["reveal"]}`}
-                    data-reveal=""
-                  >
-                    <div className={s["cardText"]}>
-                      <IconTile icon={FileCheck2} />
-                      <h3>ATS-Ready UX Resume Draft (~10 Mins with AI)</h3>
-                      <p>
-                        Watch an existing UX resume get rebuilt step by step in about 10 minutes
-                        with AI, with the ATS score shown before and after.
-                      </p>
-                      <span className={s["tool"]}>
-                        <Sparkles size={13} /> Built with AI &amp; Codex
+              <div className={s["floats"]} aria-hidden>
+                {isFree ? (
+                  <>
+                    <div className={`${s["float"]} ${s["floatLeft"]}`}>
+                      <small>Live Session</small>
+                      <strong>{total}</strong>
+                      <small>Plus {qa}</small>
+                    </div>
+                    <div className={`${s["float"]} ${s["floatRight"]}`}>
+                      <small>Day 1 Format</small>
+                      <strong>FREE</strong>
+                      <span className={s["legend"]}>
+                        <i /> Thinking <i /> AI UX
                       </span>
-                    </div>
-                    <div className={s["atsEditorial"]} aria-hidden>
-                      <div className={s["atsHead"]}>
-                        <span>ATS Resume Check</span>
-                        <strong>Example scores</strong>
-                      </div>
-                      <div className={s["atsMetrics"]}>
-                        <div className={s["atsStat"]}>
-                          <small>Before</small>
-                          <span className={s["atsScoreMuted"]}>41%</span>
-                          <i className={s["atsBarTrack"]}>
-                            <b className={s["atsBarMuted"]} style={{ width: "41%" }} />
-                          </i>
-                        </div>
-                        <ArrowRight size={16} className={s["atsArrow"]} />
-                        <div className={`${s["atsStat"]} ${s["atsStatAfter"]}`}>
-                          <small>After live AI draft</small>
-                          <span className={s["atsScoreHot"]}>92%</span>
-                          <i className={s["atsBarTrack"]}>
-                            <b className={s["atsBarHot"]} style={{ width: "92%" }} />
-                          </i>
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                  <article className={`${s["card"]} ${s["reveal"]}`} data-reveal="" data-delay="1">
-                    <div className={s["cardText"]}>
-                      <IconTile icon={Presentation} />
-                      <h3>Design Storytelling</h3>
-                      <p>
-                        Present your work so hiring teams understand the product decision, not just
-                        the final screen.
-                      </p>
-                    </div>
-                    <div className={s["visual"]} aria-hidden>
-                      <div className={s["slides"]}>
-                        {["Context", "Decision", "Impact"].map((t, i) => (
-                          <div key={t}>
-                            <em>0{i + 1}</em>
-                            {t}
-                            <i className={s["shimmer"]} />
-                          </div>
+                      <div className={s["bars"]}>
+                        {[28, 42, 36, 54, 44, 60].map((h, i) => (
+                          <b key={i} style={{ height: h }} data-alt={i > 2 ? "" : undefined} />
                         ))}
                       </div>
                     </div>
-                  </article>
-                  <article
-                    className={`${s["card"]} ${s["full"]} ${s["wide"]} ${s["reveal"]}`}
-                    data-reveal=""
-                  >
-                    <div className={s["cardText"]}>
-                      <IconTile icon={PanelsTopLeft} />
-                      <h3>Portfolio Landing with Agentic AI</h3>
-                      <p>
-                        Take the same resume and structure a clean portfolio landing page live with
-                        Agentic AI tools.
-                      </p>
-                      <span className={s["tool"]}>
-                        <Sparkles size={13} /> Built with Agentic AI
-                      </span>
+                  </>
+                ) : (
+                  <>
+                    <div className={`${s["float"]} ${s["floatLeft"]}`}>
+                      <small>ATS Score</small>
+                      <Ring value={92} size={96} />
+                      <small>Resume, rebuilt live</small>
                     </div>
-                    <div className={s["portfolioFrame"]} aria-hidden>
-                      <div className={s["browser"]}>
-                        <div className={s["browserBar"]}>
-                          <i />
-                          <i />
-                          <i />
+                    <div className={`${s["float"]} ${s["floatRight"]}`}>
+                      <small>Live Time</small>
+                      <strong>{total}</strong>
+                      <span className={s["legend"]}>
+                        <i /> Day 1 <i /> Day 2
+                      </span>
+                      <div className={s["bars"]}>
+                        {[30, 44, 36, 52, 40, 58, 46, 62].map((h, i) => (
+                          <b key={i} style={{ height: h }} data-alt={i > 3 ? "" : undefined} />
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <section id="what-youll-learn" className={s["section"]}>
+            <div className={s["container"]}>
+              <div className={s["reveal"]} data-reveal="">
+                <p className={s["eyebrow"]}>Less screens. More clarity.</p>
+                <h2>What You’ll Learn in {total}</h2>
+                <p className={`${s["sectionSub"]} ${s["learnSub"]}`}>
+                  {isFree
+                    ? "Focused live clarity on Saturday covering product thinking, human-centric UX, real-world AI, and open Q&A."
+                    : "Day 2 turns Saturday’s thinking lens into a live AI resume and portfolio build."}
+                </p>
+              </div>
+
+              {!isFree && (
+                <div className={s["dayWrapNextTop"]}>
+                  <DayHead
+                    n={2}
+                    when={day2When}
+                    length={total}
+                    title="Build it live with AI"
+                    badge="YOUR NEXT STEP"
+                    badgeTone="next"
+                  />
+                  <div className={`${s["bento"]} ${s["dayGridTight"]}`}>
+                    <article
+                      className={`${s["card"]} ${s["wide"]} ${s["dayNextCard"]} ${s["reveal"]}`}
+                      data-reveal=""
+                    >
+                      <div className={s["cardText"]}>
+                        <IconTile icon={FileCheck2} />
+                        <h3>ATS-Ready UX Resume Draft (~10 Mins with AI)</h3>
+                        <p>
+                          Watch an existing UX resume get rebuilt step by step in about 10 minutes
+                          with AI, with the ATS score shown before and after.
+                        </p>
+                        <span className={s["tool"]}>
+                          <Sparkles size={13} /> Built with AI &amp; Codex
+                        </span>
+                      </div>
+                      <div className={s["atsEditorial"]} aria-hidden>
+                        <div className={s["atsHead"]}>
+                          <span>ATS Resume Check</span>
+                          <strong>Example scores</strong>
                         </div>
-                        <div className={s["browserBody"]}>
-                          <b className={s["shimmer"]} />
-                          <span className={s["shimmer"]} />
-                          <div>
-                            <i className={s["shimmer"]} />
-                            <i className={s["shimmer"]} />
-                            <i className={s["shimmer"]} />
+                        <div className={s["atsMetrics"]}>
+                          <div className={s["atsStat"]}>
+                            <small>Before</small>
+                            <span className={s["atsScoreMuted"]}>41%</span>
+                            <i className={s["atsBarTrack"]}>
+                              <b className={s["atsBarMuted"]} style={{ width: "41%" }} />
+                            </i>
+                          </div>
+                          <ArrowRight size={16} className={s["atsArrow"]} />
+                          <div className={`${s["atsStat"]} ${s["atsStatAfter"]}`}>
+                            <small>After live AI draft</small>
+                            <span className={s["atsScoreHot"]}>92%</span>
+                            <i className={s["atsBarTrack"]}>
+                              <b className={s["atsBarHot"]} style={{ width: "92%" }} />
+                            </i>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  </article>
-                  <article
-                    className={`${s["card"]} ${s["full"]} ${s["strip"]} ${s["reveal"]}`}
-                    data-reveal=""
-                  >
-                    <IconTile icon={Gift} />
-                    <div>
-                      <h3>All 3 career resources, unlocked on Day 2</h3>
-                      <p>Shared with live attendees during Day 2, right after the resume build.</p>
-                    </div>
-                    <a
-                      className={s["darkCta"]}
-                      href="#exclusive-resources"
-                      onClick={scrollTo("exclusive-resources")}
+                    </article>
+                    <article
+                      className={`${s["card"]} ${s["reveal"]}`}
+                      data-reveal=""
+                      data-delay="1"
                     >
-                      See the resources
-                    </a>
-                  </article>
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section id="weekend-flow" className={`${s["section"]} ${s["reveal"]}`} data-reveal="">
-          <div className={s["container"]}>
-            <div className={s["compare"]}>
-              {isFree ? (
-                <>
-                  <h2>Day&nbsp;1, at&nbsp;a&nbsp;glance</h2>
-                  <div className={s["day1SingleGrid"]}>
-                    <div className={s["day1Fact"]}>
-                      <small>When</small>
-                      <p>{day1When}</p>
-                    </div>
-                    <div className={s["day1Fact"]}>
-                      <small>Length</small>
-                      <p>
-                        {total} + {qa}
-                      </p>
-                    </div>
-                    <div className={s["day1Fact"]}>
-                      <small>You learn</small>
-                      <p>Product thinking, human-centric UX &amp; real-world product AI flows</p>
-                    </div>
-                    <div className={s["day1Fact"]}>
-                      <small>You leave with</small>
-                      <p>Clear UX decision frameworks + Resource 01 included free</p>
-                    </div>
-                  </div>
-                  <div className={s["day2NextCard"]}>
-                    <div className={s["day2NextFlow"]} aria-hidden="true">
-                      <span className={s["day2DotDone"]} />
-                      <i className={s["day2FlowLine"]} />
-                      <span className={s["day2DotNext"]}>2</span>
-                    </div>
-                    <div className={s["day2NextBody"]}>
-                      <small>Follow-Up Session · Sunday, 11:00 AM IST</small>
-                      <strong>Weekend Hands-On Workshop</strong>
-                      <p>
-                        Where Saturday’s thinking turns into a live weekend build. Details are
-                        shared directly with Day 1 attendees.
-                      </p>
-                    </div>
-                    <span className={s["day2NextTag"]}>Shared live on Saturday</span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <h2>Day&nbsp;1 vs Day&nbsp;2, at&nbsp;a&nbsp;glance</h2>
-                  <div className={s["table"]} role="table" aria-label="Day 1 and Day 2 comparison">
-                    <div role="row" className={s["tableHead"]}>
-                      <span role="columnheader" />
-                      <span role="columnheader">
-                        <b className={s["tableBadgeDone"]}>Completed</b>
-                        Day 1 · Think
-                      </span>
-                      <span role="columnheader">
-                        <b className={s["tableBadgeNext"]}>YOUR NEXT STEP · {price}</b>
-                        Day 2 · Build
-                      </span>
-                    </div>
-                    {[
-                      ["When", "Saturday · 6:30 PM IST", day2When],
-                      ["Length", "45 min + Q&A", total],
-                      [
-                        "You learn",
-                        "Product thinking, human-centric UX & real-world product AI",
-                        "ATS-ready resume draft (~10 mins with AI), design storytelling, and AI portfolio landing",
-                      ],
-                      [
-                        "You leave with",
-                        "Clearer UX thinking + Resource 01",
-                        "Resume & portfolio structure + all 3 Career Resources unlocked",
-                      ],
-                    ].map(([k, a, b]) => (
-                      <div role="row" key={k}>
-                        <span role="rowheader">{k}</span>
-                        <span role="cell" style={{ color: "#6b7280" }}>
-                          {a}
-                        </span>
-                        <span role="cell" style={{ fontWeight: 500 }}>
-                          {b}
+                      <div className={s["cardText"]}>
+                        <IconTile icon={Presentation} />
+                        <h3>Design Storytelling</h3>
+                        <p>
+                          Present your work so hiring teams understand the product decision, not
+                          just the final screen.
+                        </p>
+                      </div>
+                      <div className={s["visual"]} aria-hidden>
+                        <div className={s["slides"]}>
+                          {["Context", "Decision", "Impact"].map((t, i) => (
+                            <div key={t}>
+                              <em>0{i + 1}</em>
+                              {t}
+                              <i className={s["shimmer"]} />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </article>
+                    <article
+                      className={`${s["card"]} ${s["full"]} ${s["wide"]} ${s["reveal"]}`}
+                      data-reveal=""
+                    >
+                      <div className={s["cardText"]}>
+                        <IconTile icon={PanelsTopLeft} />
+                        <h3>Portfolio Landing with Agentic AI</h3>
+                        <p>
+                          Take the same resume and structure a clean portfolio landing page live
+                          with Agentic AI tools.
+                        </p>
+                        <span className={s["tool"]}>
+                          <Sparkles size={13} /> Built with Agentic AI
                         </span>
                       </div>
-                    ))}
+                      <div className={s["portfolioFrame"]} aria-hidden>
+                        <div className={s["browser"]}>
+                          <div className={s["browserBar"]}>
+                            <i />
+                            <i />
+                            <i />
+                          </div>
+                          <div className={s["browserBody"]}>
+                            <b className={s["shimmer"]} />
+                            <span className={s["shimmer"]} />
+                            <div>
+                              <i className={s["shimmer"]} />
+                              <i className={s["shimmer"]} />
+                              <i className={s["shimmer"]} />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                    <article
+                      className={`${s["card"]} ${s["full"]} ${s["strip"]} ${s["reveal"]}`}
+                      data-reveal=""
+                    >
+                      <IconTile icon={Gift} />
+                      <div>
+                        <h3>All 3 career resources, unlocked on Day 2</h3>
+                        <p>
+                          Shared with live attendees during Day 2, right after the resume build.
+                        </p>
+                      </div>
+                      <a
+                        className={s["darkCta"]}
+                        href="#exclusive-resources"
+                        onClick={scrollTo("exclusive-resources")}
+                      >
+                        See the resources
+                      </a>
+                    </article>
                   </div>
-                </>
+                </div>
+              )}
+
+              <div className={!isFree ? s["dayWrapMutedBottom"] : undefined}>
+                <DayHead
+                  n={1}
+                  when={day1When}
+                  length={isFree ? `${total} + ${qa}` : `45 min + ${qa}`}
+                  title="Think before you design"
+                  {...(!isFree ? { badge: "Completed", badgeTone: "done" as const } : {})}
+                />
+                <div className={!isFree ? s["day1OverlayWrap"] : undefined}>
+                  <div className={`${s["bento"]} ${s["dayGridTight"]}`}>
+                    <article className={`${s["card"]} ${s["reveal"]}`} data-reveal="">
+                      <div className={s["cardText"]}>
+                        <IconTile icon={Lightbulb} />
+                        <h3>Product Thinking</h3>
+                        <p>
+                          Start from the problem, the user and the business, not from the screen.
+                        </p>
+                      </div>
+                      <div className={s["visual"]} aria-hidden>
+                        <div className={s["board"]}>
+                          <span className={s["boardTitle"]}>Problem first, screen later</span>
+                          {["Who is it for?", "What is the problem?", "Why does it matter?"].map(
+                            (t, i) => (
+                              <div key={t} className={s["boardRow"]}>
+                                <em>{i + 1}</em>
+                                <span>{t}</span>
+                                <i className={s["shimmer"]} />
+                              </div>
+                            ),
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                    <article
+                      className={`${s["card"]} ${s["reveal"]}`}
+                      data-reveal=""
+                      data-delay="1"
+                    >
+                      <div className={s["cardText"]}>
+                        <IconTile icon={HeartHandshake} />
+                        <h3>Human Centric UX</h3>
+                        <p>Design for how people actually feel and behave while using a product.</p>
+                      </div>
+                      <div className={s["visual"]} aria-hidden>
+                        <div className={s["board"]}>
+                          {[
+                            ["Effort", 28],
+                            ["Clarity", 86],
+                            ["Trust", 74],
+                          ].map(([name, v]) => (
+                            <div key={name} className={s["meter"]}>
+                              <span>{name}</span>
+                              <i>
+                                <b style={{ width: `${v}%` }} />
+                              </i>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </article>
+                    <article
+                      className={`${s["card"]} ${s["reveal"]}`}
+                      data-reveal=""
+                      data-delay="2"
+                    >
+                      <div className={s["cardText"]}>
+                        <IconTile icon={Sparkles} />
+                        <h3>Real-World Product AI</h3>
+                        <p>
+                          See how real apps across E-Commerce, Quick Commerce &amp; Healthcare apply
+                          AI.
+                        </p>
+                      </div>
+                      <div className={s["visual"]} aria-hidden>
+                        <div className={s["slides"]}>
+                          {["E-Com", "Quick Com", "Healthcare"].map((t, i) => (
+                            <div key={t}>
+                              <em>0{i + 1}</em>
+                              {t}
+                              <i className={s["shimmer"]} />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </article>
+                    <article
+                      className={`${s["card"]} ${s["full"]} ${s["strip"]} ${s["reveal"]}`}
+                      data-reveal=""
+                    >
+                      <IconTile icon={MessagesSquare} />
+                      <div>
+                        <h3>{qa}, live</h3>
+                        <p>
+                          {isFree
+                            ? "Ask your questions directly, claim Resource 01 free, and get a peek at Day 2."
+                            : "Saturday clarity wrapped up. Everything we build live on Day 2 starts right from here."}
+                        </p>
+                      </div>
+                    </article>
+                  </div>
+                  {!isFree && (
+                    <div className={s["day1CompletedVeil"]}>
+                      <div className={s["day1CompletedBadgeCard"]}>
+                        <span className={s["day1CheckCircle"]} aria-hidden>
+                          <Check size={18} strokeWidth={2.5} />
+                        </span>
+                        <strong>It’s Completed</strong>
+                        <span>Saturday · 6:30 PM IST • Covered in Day 1</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {isFree && (
+                <div style={{ marginTop: 28 }}>
+                  <div className={s["blurredZone"]}>
+                    <div className={s["blurredInner"]} aria-hidden="true">
+                      <div className={s["bento"]}>
+                        <article className={`${s["card"]} ${s["wide"]}`}>
+                          <div className={s["cardText"]}>
+                            <h3>Hands-On Guided Workflow Session</h3>
+                            <p>
+                              Live practical walkthrough and guided step-by-step demonstration
+                              shared during the session.
+                            </p>
+                          </div>
+                          <div className={s["visual"]}>
+                            <div className={s["board"]}>
+                              <i className={s["shimmer"]} />
+                              <i className={s["shimmer"]} />
+                            </div>
+                          </div>
+                        </article>
+                        <article className={s["card"]}>
+                          <div className={s["cardText"]}>
+                            <h3>Live Practical Build &amp; Q&amp;A</h3>
+                            <p>Interactive structure walkthrough revealed to Day 1 attendees.</p>
+                          </div>
+                        </article>
+                      </div>
+                    </div>
+                    <div className={s["lockOverlay"]}>
+                      <div className={s["lockCard"]}>
+                        <span className={s["lockIconCircle"]} aria-hidden>
+                          <Lock size={20} strokeWidth={2.2} />
+                        </span>
+                        <strong>Hands-On AI Build</strong>
+                        <span className={s["lockSchedule"]}>Day 2: Sunday, 11:00 AM IST</span>
+                        <span>Details shared live on Saturday at the end of Day 1.</span>
+                      </div>
+                    </div>
+                    <p className={s["srOnly"]}>
+                      Day 2 is a hands-on AI build scheduled for Sunday at 11:00 AM IST. Full
+                      details are revealed live at the end of Saturday’s Day 1 session.
+                    </p>
+                  </div>
+                </div>
               )}
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section
-          id="exclusive-resources"
-          className={`${s["section"]} ${s["resourcesSection"]} ${s["reveal"]}`}
-          data-reveal=""
-        >
-          <div className={s["container"]}>
-            <p className={s["eyebrow"]}>
-              {isFree ? "Included with Day 1 & beyond" : "Included with your seat"}
-            </p>
-            <h2>3 Career Resources You Take Home</h2>
-            <p className={s["sectionSub"]}>
-              {isFree
-                ? "Attend Day 1 live to receive Resource 01 free and learn how to unlock Resources 02 and 03."
-                : "Practical guides you keep using after the session. All 3 resources are unlocked for Day 2 attendees."}
-            </p>
-            <ResourceStack isFree={isFree} price={price} />
-          </div>
-        </section>
-
-        <section id="presenters" className={`${s["section"]} ${s["reveal"]}`} data-reveal="">
-          <div className={s["container"]}>
-            <p className={s["eyebrow"]}>Your hosts and presenters</p>
-            <h2>Learn live from working designers.</h2>
-            <Hosts />
-          </div>
-        </section>
-
-        <section
-          id="reviews"
-          className={`${s["section"]} ${s["mesh"]} ${s["reveal"]}`}
-          data-reveal=""
-        >
-          <div className={s["container"]}>
-            <p className={s["eyebrow"]}>Attendee stories</p>
-            <h2>What Past Attendees Say</h2>
-            <p className={s["sectionSub"]}>
-              Real takeaways from designers and career switchers who learned live with us.
-            </p>
-          </div>
-          <ReviewsCarousel />
-        </section>
-
-        <section id="webinar-details" className={`${s["section"]} ${s["reveal"]}`} data-reveal="">
-          <div className={`${s["container"]} ${s["details"]}`}>
-            <div>
-              <p className={`${s["eyebrow"]} ${s["left"]}`}>Your seat</p>
-              <h2 className={s["left"]}>
-                {isFree
-                  ? "A focused live session. Zero cost to join."
-                  : "A small commitment. Hands-on execution."}
-              </h2>
-              <dl>
-                {(isFree
-                  ? ([
-                      [CalendarDays, "Day 1", day1When],
-                      [Clock3, "Length", `${total} + ${qa}`],
-                      [Languages, "Language", languageBadge],
-                      [Users, "Seats", seats],
-                    ] as [LucideIcon, string, string][])
-                  : ([
-                      [CalendarDays, "Day 1", "Saturday · 6:30 PM IST (Completed / Recap)"],
-                      [CalendarDays, "Day 2", day2When],
-                      [Clock3, "Length", `${total} + ${qa}`],
-                      [Languages, "Language", languageBadge],
-                      [Users, "Seats", seats],
-                    ] as [LucideIcon, string, string][])
-                ).map(([Icon, k, v]) => (
-                  <div key={k}>
-                    <Icon size={18} />
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-            <aside className={s["plan"]}>
-              <div className={s["planBox"]} data-cta-zone="">
-                <span>{isFree ? "Free seat registration" : "Day 2 live workshop"}</span>
+          <section id="weekend-flow" className={`${s["section"]} ${s["reveal"]}`} data-reveal="">
+            <div className={s["container"]}>
+              <div className={s["compare"]}>
                 {isFree ? (
-                  <strong>
-                    FREE
-                    <small> zero cost to join</small>
-                  </strong>
+                  <>
+                    <h2>Day&nbsp;1, at&nbsp;a&nbsp;glance</h2>
+                    <div className={s["day1SingleGrid"]}>
+                      <div className={s["day1Fact"]}>
+                        <small>When</small>
+                        <p>{day1When}</p>
+                      </div>
+                      <div className={s["day1Fact"]}>
+                        <small>Length</small>
+                        <p>
+                          {total} + {qa}
+                        </p>
+                      </div>
+                      <div className={s["day1Fact"]}>
+                        <small>You learn</small>
+                        <p>Product thinking, human-centric UX &amp; real-world product AI flows</p>
+                      </div>
+                      <div className={s["day1Fact"]}>
+                        <small>You leave with</small>
+                        <p>Clear UX decision frameworks + Resource 01 included free</p>
+                      </div>
+                    </div>
+                    <div className={s["day2NextCard"]}>
+                      <div className={s["day2NextFlow"]} aria-hidden="true">
+                        <span className={s["day2DotDone"]} />
+                        <i className={s["day2FlowLine"]} />
+                        <span className={s["day2DotNext"]}>2</span>
+                      </div>
+                      <div className={s["day2NextBody"]}>
+                        <small>Follow-Up Session · Sunday, 11:00 AM IST</small>
+                        <strong>Weekend Hands-On Workshop</strong>
+                        <p>
+                          Where Saturday’s thinking turns into a live weekend build. Details are
+                          shared directly with Day 1 attendees.
+                        </p>
+                      </div>
+                      <span className={s["day2NextTag"]}>Shared live on Saturday</span>
+                    </div>
+                  </>
                 ) : (
-                  <strong>
-                    {price}
-                    <small> for Day 2 seat</small>
-                  </strong>
+                  <>
+                    <h2>Day&nbsp;1 vs Day&nbsp;2, at&nbsp;a&nbsp;glance</h2>
+                    <div
+                      className={s["table"]}
+                      role="table"
+                      aria-label="Day 1 and Day 2 comparison"
+                    >
+                      <div role="row" className={s["tableHead"]}>
+                        <span role="columnheader" />
+                        <span role="columnheader">
+                          <b className={s["tableBadgeDone"]}>Completed</b>
+                          Day 1 · Think
+                        </span>
+                        <span role="columnheader">
+                          <b className={s["tableBadgeNext"]}>YOUR NEXT STEP · {price}</b>
+                          Day 2 · Build
+                        </span>
+                      </div>
+                      {[
+                        ["When", "Saturday · 6:30 PM IST", day2When],
+                        ["Length", "45 min + Q&A", total],
+                        [
+                          "You learn",
+                          "Product thinking, human-centric UX & real-world product AI",
+                          "ATS-ready resume draft (~10 mins with AI), design storytelling, and AI portfolio landing",
+                        ],
+                        [
+                          "You leave with",
+                          "Clearer UX thinking + Resource 01",
+                          "Resume & portfolio structure + all 3 Career Resources unlocked",
+                        ],
+                      ].map(([k, a, b]) => (
+                        <div role="row" key={k}>
+                          <span role="rowheader">{k}</span>
+                          <span role="cell" style={{ color: "#6b7280" }}>
+                            {a}
+                          </span>
+                          <span role="cell" style={{ fontWeight: 500 }}>
+                            {b}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
                 )}
-                <p>
+              </div>
+            </div>
+          </section>
+
+          <section
+            id="exclusive-resources"
+            className={`${s["section"]} ${s["mesh"]} ${s["reveal"]}`}
+            data-reveal=""
+          >
+            <div className={s["container"]}>
+              <p className={s["eyebrow"]}>
+                {isFree ? "Included with Day 1 & beyond" : "Included with your seat"}
+              </p>
+              <h2>3 Career Resources You Take Home</h2>
+              <p className={s["sectionSub"]}>
+                {isFree
+                  ? "Attend Day 1 live to receive Resource 01 free and learn how to unlock Resources 02 and 03."
+                  : "Practical guides you keep using after the session. All 3 resources are unlocked for Day 2 attendees."}
+              </p>
+              <ResourceStack isFree={isFree} price={price} />
+            </div>
+          </section>
+
+          <section id="presenters" className={`${s["section"]} ${s["reveal"]}`} data-reveal="">
+            <div className={s["container"]}>
+              <p className={s["eyebrow"]}>Your hosts and presenters</p>
+              <h2>Learn live from working designers.</h2>
+              <Hosts />
+            </div>
+          </section>
+
+          <section
+            id="reviews"
+            className={`${s["section"]} ${s["mesh"]} ${s["reveal"]}`}
+            data-reveal=""
+          >
+            <div className={s["container"]}>
+              <p className={s["eyebrow"]}>Attendee stories</p>
+              <h2>What Past Attendees Say</h2>
+              <p className={s["sectionSub"]}>
+                Real takeaways from designers and career switchers who learned live with us.
+              </p>
+            </div>
+            <ReviewsCarousel />
+          </section>
+
+          <section id="webinar-details" className={`${s["section"]} ${s["reveal"]}`} data-reveal="">
+            <div className={`${s["container"]} ${s["details"]}`}>
+              <div>
+                <p className={`${s["eyebrow"]} ${s["left"]}`}>Your seat</p>
+                <h2 className={s["left"]}>
                   {isFree
-                    ? "Reserve your spot in under a minute and join our WhatsApp community for session updates."
-                    : "Fully adjusted against your cohort fee if you choose to enroll later."}
+                    ? "A focused live session. Zero cost to join."
+                    : "A small commitment. Hands-on execution."}
+                </h2>
+                <dl>
+                  {(isFree
+                    ? ([
+                        [CalendarDays, "Day 1", day1When],
+                        [Clock3, "Length", `${total} + ${qa}`],
+                        [Languages, "Language", languageBadge],
+                        [Users, "Seats", seats],
+                      ] as [LucideIcon, string, string][])
+                    : ([
+                        [CalendarDays, "Day 1", "Saturday · 6:30 PM IST (Completed / Recap)"],
+                        [CalendarDays, "Day 2", day2When],
+                        [Clock3, "Length", `${total} + ${qa}`],
+                        [Languages, "Language", languageBadge],
+                        [Users, "Seats", seats],
+                      ] as [LucideIcon, string, string][])
+                  ).map(([Icon, k, v]) => (
+                    <div key={k}>
+                      <Icon size={18} />
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <aside className={s["plan"]}>
+                <div className={s["planBox"]} data-cta-zone="">
+                  <span>{isFree ? "Free seat registration" : "Day 2 live workshop"}</span>
+                  {isFree ? (
+                    <strong>
+                      FREE
+                      <small> zero cost to join</small>
+                    </strong>
+                  ) : (
+                    <strong>
+                      {price}
+                      <small> for Day 2 seat</small>
+                    </strong>
+                  )}
+                  <p>
+                    {isFree
+                      ? "Reserve your spot in under a minute and join our WhatsApp community for session updates."
+                      : "Fully adjusted against your cohort fee if you choose to enroll later."}
+                  </p>
+                  {cta()}
+                </div>
+                <ul>
+                  {(isFree
+                    ? [
+                        `Day 1 live session (${day1When})`,
+                        `Product thinking, UX & real-world AI + ${qa}`,
+                        "Resource 01 (UI/UX + AI Designer Roadmap) included free",
+                        "Free WhatsApp community updates",
+                      ]
+                    : [
+                        `Day 2 hands-on build (${day2When})`,
+                        "ATS-Ready UX Resume Draft (~10 mins with AI) & AI Portfolio",
+                        "All 3 career resources unlocked",
+                        "Private Paid WhatsApp Group after payment",
+                      ]
+                  ).map((t) => (
+                    <li key={t}>
+                      <Check size={17} />
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+                {waitlist && (
+                  <p className={s["note"]}>
+                    {isFree
+                      ? "Seats are full. Leave your details to get notified first on WhatsApp."
+                      : "No payment is taken for the interest list."}
+                  </p>
+                )}
+              </aside>
+            </div>
+          </section>
+
+          <section
+            id="faqs"
+            className={`${s["section"]} ${s["mesh"]} ${s["reveal"]}`}
+            data-reveal=""
+          >
+            <div className={s["container"]}>
+              <h2>Everything You Need to Know</h2>
+              <p className={s["sectionSub"]}>The essentials, before you save a seat.</p>
+              <div className={s["faq"]}>
+                {faqs.map((f, i) => (
+                  <details key={f.id} open={i === 0}>
+                    <summary>
+                      <span>{f.q}</span>
+                      <span className={s["faqIcon"]} aria-hidden>
+                        <Plus size={16} strokeWidth={2.2} />
+                      </span>
+                    </summary>
+                    <p>{f.a}</p>
+                  </details>
+                ))}
+              </div>
+              <div className={s["bottom"]} data-cta-zone="">
+                <BadgeCheck size={28} />
+                <h3>
+                  {isFree
+                    ? "Ready to rethink how you design with AI?"
+                    : "Ready for your next step? Build it live on Day 2."}
+                </h3>
+                <p>
+                  {seats} • {languageBadge}
                 </p>
                 {cta()}
               </div>
-              <ul>
-                {(isFree
-                  ? [
-                      `Day 1 live session (${day1When})`,
-                      `Product thinking, UX & real-world AI + ${qa}`,
-                      "Resource 01 (UI/UX + AI Designer Roadmap) included free",
-                      "Free WhatsApp community updates",
-                    ]
-                  : [
-                      `Day 2 hands-on build (${day2When})`,
-                      "ATS-Ready UX Resume Draft (~10 mins with AI) & AI Portfolio",
-                      "All 3 career resources unlocked",
-                      "Private Paid WhatsApp Group after payment",
-                    ]
-                ).map((t) => (
-                  <li key={t}>
-                    <Check size={17} />
-                    {t}
+            </div>
+          </section>
+        </main>
+
+        <footer className="mx-2 mb-2 rounded-[28px] bg-ink py-16 text-ink-foreground">
+          <div className="container-page grid gap-10 md:grid-cols-12">
+            <div className="md:col-span-6">
+              <img
+                src={logoLight}
+                alt="Craft to Career"
+                loading="lazy"
+                decoding="async"
+                className="h-14 w-auto"
+              />
+              <p className="mt-5 max-w-sm text-ink-foreground/70">
+                Craft to Career helps aspiring and growing designers develop practical skills,
+                strengthen their design thinking and move towards meaningful career opportunities.
+              </p>
+              <SocialLinks />
+            </div>
+            <nav aria-label="Footer" className="md:col-span-3">
+              <p className="text-ink-foreground/50">Webinar</p>
+              <ul className="mt-2">
+                {nav.map(([name, id]) => (
+                  <li key={id}>
+                    <a href={`#${id}`} onClick={scrollTo(id)} className={footerLink}>
+                      {name}
+                    </a>
                   </li>
                 ))}
               </ul>
-              {waitlist && (
-                <p className={s["note"]}>
-                  {isFree
-                    ? "Seats are full. Leave your details to get notified first on WhatsApp."
-                    : "No payment is taken for the interest list."}
-                </p>
-              )}
-            </aside>
-          </div>
-        </section>
-
-        <section id="faqs" className={`${s["section"]} ${s["mesh"]} ${s["reveal"]}`} data-reveal="">
-          <div className={s["container"]}>
-            <h2>Everything You Need to Know</h2>
-            <p className={s["sectionSub"]}>The essentials, before you save a seat.</p>
-            <div className={s["faq"]}>
-              {faqs.map((f, i) => (
-                <details key={f.id} open={i === 0}>
-                  <summary>
-                    <span>{f.q}</span>
-                    <span className={s["faqIcon"]} aria-hidden>
-                      <Plus size={16} strokeWidth={2.2} />
-                    </span>
-                  </summary>
-                  <p>{f.a}</p>
-                </details>
-              ))}
-            </div>
-            <div className={s["bottom"]} data-cta-zone="">
-              <BadgeCheck size={28} />
-              <h3>
-                {isFree
-                  ? "Ready to rethink how you design with AI?"
-                  : "Ready for your next step? Build it live on Day 2."}
-              </h3>
-              <p>
-                {seats} • {languageBadge}
-              </p>
-              {cta()}
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="mx-2 mb-2 rounded-[28px] bg-ink py-16 text-ink-foreground">
-        <div className="container-page grid gap-10 md:grid-cols-12">
-          <div className="md:col-span-6">
-            <img
-              src={logoLight}
-              alt="Craft to Career"
-              loading="lazy"
-              decoding="async"
-              className="h-14 w-auto"
-            />
-            <p className="mt-5 max-w-sm text-ink-foreground/70">
-              Craft to Career helps aspiring and growing designers develop practical skills,
-              strengthen their design thinking and move towards meaningful career opportunities.
-            </p>
-            <SocialLinks />
-          </div>
-          <nav aria-label="Footer" className="md:col-span-3">
-            <p className="text-ink-foreground/50">Webinar</p>
-            <ul className="mt-2">
-              {nav.map(([name, id]) => (
-                <li key={id}>
-                  <a href={`#${id}`} onClick={scrollTo(id)} className={footerLink}>
-                    {name}
+            </nav>
+            <div className="md:col-span-3">
+              <p className="text-ink-foreground/50">Craft to Career</p>
+              <ul className="mt-2">
+                <li>
+                  <a
+                    href={supportHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={footerLink}
+                  >
+                    {isFree ? "WhatsApp community" : "WhatsApp support"}
                   </a>
                 </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="md:col-span-3">
-            <p className="text-ink-foreground/50">Craft to Career</p>
-            <ul className="mt-2">
-              <li>
-                <a
-                  href={supportHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={footerLink}
-                >
-                  {isFree ? "WhatsApp community" : "WhatsApp support"}
-                </a>
-              </li>
-              <li>
-                <button type="button" onClick={() => setPolicy("privacy")} className={footerLink}>
-                  Privacy Policy
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => setPolicy("terms")} className={footerLink}>
-                  Terms &amp; Conditions
-                </button>
-              </li>
-            </ul>
+                <li>
+                  <button type="button" onClick={() => setPolicy("privacy")} className={footerLink}>
+                    Privacy Policy
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => setPolicy("terms")} className={footerLink}>
+                    Terms &amp; Conditions
+                  </button>
+                </li>
+              </ul>
+            </div>
           </div>
-        </div>
-        <div className="container-page mt-12 border-t border-ink-foreground/10 pt-6 text-sm text-ink-foreground/55">
-          © {new Date().getFullYear()} Craft to Career. All rights reserved.
-        </div>
-      </footer>
-      <div className={s["barSpace"]} />
-      <PolicyDialog policy={policy} onClose={() => setPolicy(null)} />
+          <div className="container-page mt-12 border-t border-ink-foreground/10 pt-6 text-sm text-ink-foreground/55">
+            © {new Date().getFullYear()} Craft to Career. All rights reserved.
+          </div>
+        </footer>
+        <div className={s["barSpace"]} />
+        <PolicyDialog policy={policy} onClose={() => setPolicy(null)} />
 
-      <div
-        className={`${s["mobileBar"]} ${heroVisible ? s["hiddenBar"] : ""}`}
-        aria-hidden={heroVisible}
-        inert={heroVisible}
-      >
-        <div>
-          <strong>{mobileBarTitle}</strong>
-          <small>{mobileBarSub}</small>
+        <div
+          className={`${s["mobileBar"]} ${heroVisible ? s["hiddenBar"] : ""}`}
+          aria-hidden={heroVisible}
+          inert={heroVisible}
+        >
+          <div>
+            <strong>{mobileBarTitle}</strong>
+            <small>{mobileBarSub}</small>
+          </div>
+          {cta()}
         </div>
-        {cta()}
+        {!isFree && paid && (
+          <>
+            <Registration
+              open={modal}
+              onOpenChange={setModal}
+              settings={paid}
+              date={paidDate}
+              start={paidStart}
+              day2When={day2When}
+            />
+            {paymentRef && <PaymentReturn paymentRef={paymentRef} track={track} />}
+          </>
+        )}
       </div>
-      {!isFree && paid && (
-        <>
-          <Registration
-            open={modal}
-            onOpenChange={setModal}
-            settings={paid}
-            date={paidDate}
-            start={paidStart}
-            day2When={day2When}
-          />
-          {paymentRef && <PaymentReturn paymentRef={paymentRef} track={track} />}
-        </>
-      )}
-    </div>
+    </>
   );
 }
 
@@ -1403,30 +1379,14 @@ function ResourceStack({ isFree, price }: { isFree: boolean; price: string }) {
               onClick={k !== 0 ? () => setActive(i) : undefined}
             >
               <div className={locked ? s["resourceBlurred"] : undefined} aria-hidden={locked}>
-                {r.cover ? (
-                  <img
-                    src={r.cover}
-                    alt={locked ? "" : `Preview of ${r.title}`}
-                    width={600}
-                    height={849}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                ) : (
-                  <div className={s["caseCoverCard"]}>
-                    <div className={s["caseCoverTop"]}>
-                      <span>Resource 03</span>
-                      <i />
-                    </div>
-                    <strong>Decision-Led Portfolio &amp; Case Study Structure</strong>
-                    <p>Structure product context, trade-offs, and measurable impact clearly.</p>
-                    <div className={s["caseCoverRows"]}>
-                      <span>01 Context</span>
-                      <span>02 Decision</span>
-                      <span>03 Impact</span>
-                    </div>
-                  </div>
-                )}
+                <img
+                  src={r.cover}
+                  alt={locked ? "" : `Preview of ${r.title}`}
+                  width={600}
+                  height={849}
+                  loading="lazy"
+                  decoding="async"
+                />
                 <div className={s["sheetMetaRow"]}>
                   <span
                     className={`${s["resourceBadge"]} ${!isFree && i === 0 ? s["resourceBadgeNeutral"] : ""}`}
@@ -1445,9 +1405,10 @@ function ResourceStack({ isFree, price }: { isFree: boolean; price: string }) {
                 <>
                   <div className={s["resourceLockOverlay"]}>
                     <div className={s["lockCard"]}>
-                      <span className={s["lockBadge"]}>
-                        <Lock size={13} aria-hidden /> Locked Resource 0{i + 1}
+                      <span className={s["lockIconCircle"]} aria-hidden>
+                        <Lock size={19} strokeWidth={2.2} />
                       </span>
+                      <strong>Locked Resource 0{i + 1}</strong>
                       <span>Unlock details shared live on Saturday</span>
                     </div>
                   </div>

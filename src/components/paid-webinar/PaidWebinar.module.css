@@ -48,11 +48,13 @@
   margin-inline: 0 !important;
 }
 
-/* Warm Craft to Career studio wash */
+/* Airy pastel mist glow behind key light sections */
 .mesh {
   background:
-    radial-gradient(60% 48% at 15% 18%, rgba(255, 237, 213, 0.48), transparent 70%),
-    radial-gradient(50% 45% at 86% 24%, rgba(255, 246, 237, 0.85), transparent 70%), #fffdf9;
+    radial-gradient(58% 48% at 14% 26%, rgba(252, 224, 235, 0.42), transparent 72%),
+    radial-gradient(52% 46% at 86% 20%, rgba(224, 228, 255, 0.46), transparent 72%),
+    radial-gradient(48% 46% at 28% 84%, rgba(214, 245, 235, 0.4), transparent 72%),
+    radial-gradient(46% 44% at 80% 80%, rgba(254, 243, 208, 0.48), transparent 72%), #fffdf9;
 }
 
 /* Floating pill navigation */
@@ -254,21 +256,21 @@
 }
 .reveal {
   opacity: 0;
-  transform: translateY(30px) scale(0.985);
+  transform: translateY(24px);
   transition:
-    opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
-    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
   will-change: opacity, transform;
 }
 .reveal[data-delay="1"] {
-  --reveal-delay: 90ms;
+  --reveal-delay: 80ms;
 }
 .reveal[data-delay="2"] {
-  --reveal-delay: 180ms;
+  --reveal-delay: 160ms;
 }
 .reveal[data-revealed="true"] {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translateY(0);
 }
 
 /* Hero */
@@ -2124,11 +2126,10 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #047857;
+  background: #15803d;
+  color: #ffffff;
   font-size: 11px;
   font-weight: 600;
 }
@@ -2160,34 +2161,78 @@
 .learnSub {
   margin-bottom: 24px;
 }
-.dayWrapMuted {
-  padding: 20px;
-  border-radius: 20px;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-}
-.dayWrapMuted .card:not(.strip) {
-  background: #ffffff;
-  border-color: #e5e7eb;
-  box-shadow: none;
-  opacity: 0.92;
-}
-.dayWrapMuted .visual {
-  background: #f9fafb;
-  border-color: #e5e7eb;
-}
-.dayWrapNext {
-  margin-top: 24px;
+.dayWrapNextTop {
+  margin-top: 0;
   padding: 20px;
   border-radius: 20px;
   background: #ffffff;
   border: 1.5px solid rgba(249, 115, 22, 0.6);
 }
+.dayWrapMutedBottom {
+  margin-top: 24px;
+  padding: 20px;
+  border-radius: 20px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+}
+.dayWrapMutedBottom .card:not(.strip) {
+  background: #ffffff;
+  border-color: #e5e7eb;
+  box-shadow: none;
+}
+.dayWrapMutedBottom .visual {
+  background: #f9fafb;
+  border-color: #e5e7eb;
+}
 @media (min-width: 700px) {
-  .dayWrapMuted,
-  .dayWrapNext {
+  .dayWrapNextTop,
+  .dayWrapMutedBottom {
     padding: 24px;
   }
+}
+.day1OverlayWrap {
+  position: relative;
+  border-radius: 18px;
+}
+.day1CompletedVeil {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  border-radius: 18px;
+  background: rgba(249, 250, 251, 0.56);
+  backdrop-filter: blur(2px);
+}
+.day1CompletedBadgeCard {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 18px 26px;
+  border-radius: 18px;
+  border: 1px solid #e5e7eb;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 20px 40px -24px rgba(17, 24, 39, 0.25);
+  text-align: center;
+}
+.day1CheckCircle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: #15803d;
+  color: #ffffff;
+}
+.day1CompletedBadgeCard strong {
+  color: #111827;
+  font-size: 16px;
+  font-weight: 700;
+}
+.day1CompletedBadgeCard span:last-child {
+  color: #4b5563;
+  font-size: 13px;
 }
 .dayGridTight {
   margin-top: 4px;
@@ -2297,9 +2342,8 @@
 
 /* Table pills & clean Resources section + light Case Study cover */
 .tableBadgeDone {
-  background: #ecfdf5 !important;
-  border: 1px solid #a7f3d0;
-  color: #047857 !important;
+  background: #15803d !important;
+  color: #ffffff !important;
 }
 .tableBadgeNext {
   background: #f97316 !important;
@@ -2404,17 +2448,21 @@
   box-shadow: 0 18px 36px -24px rgba(17, 24, 39, 0.25);
   text-align: center;
 }
-.lockBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
+.lockIconCircle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 2px;
   border-radius: 999px;
   background: #fff7ed;
-  border: 1px solid #fed7aa;
-  color: var(--pw-orange-deep);
-  font-size: 12.5px;
-  font-weight: 700;
+  border: 1.5px solid #f97316;
+  color: #f97316;
+}
+.lockSchedule {
+  color: #ea580c !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
 }
 .lockCard strong {
   font-size: 15px;

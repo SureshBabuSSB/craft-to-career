@@ -18,6 +18,13 @@ beforeAll(() => {
       disconnect() {}
     } as unknown as typeof IntersectionObserver;
   }
+  if (!("ResizeObserver" in globalThis)) {
+    globalThis.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+  }
   if (!window.matchMedia) {
     window.matchMedia = (() => ({
       matches: false,
@@ -99,12 +106,15 @@ describe("Dual-mode webinar layout", () => {
     expect(view.getByText("Locked Resource 03")).toBeInTheDocument();
   });
 
-  it("renders paid-day2 with Day 1 Completed, Day 2 YOUR NEXT STEP, interactive 3-slide carousel, zero dashes, and zero Missed Day 1 links", () => {
+  it("renders paid-day2 with Day 2 YOUR NEXT STEP first, Day 1 It's Completed overlay, interactive 3-slide carousel, zero dashes, and zero Missed Day 1 links", () => {
     const html = renderWithQuery(
       <WebinarLanding mode="paid-day2" track="tamil" paid={samplePaid} />,
     );
-    expect(html).toContain("Completed");
+    expect(html).toContain("It’s Completed");
     expect(html).toContain("YOUR NEXT STEP");
+    expect(html.indexOf("Build it live with AI")).toBeLessThan(
+      html.indexOf("Think before you design"),
+    );
     expect(html).toContain("Reserve Seat • ₹99");
     expect(html).toContain("Sun, Jan 3 · 11:00 am IST");
     expect(html).toContain("Included (Recap from Day 1)");

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useHydrated } from "@tanstack/react-router";
 import { useQuery, type QueryClient } from "@tanstack/react-query";
-import { SmoothScroll } from "@/components/landing/SmoothScroll";
 import { useWaitExpired } from "@/components/site/Skeletons";
 import { PolicyDialog, type PolicyKey } from "@/components/PolicyDialog";
 import { RegisterDialog } from "@/components/webinar/RegisterForm";
@@ -138,7 +137,6 @@ export function FreeWebinarPage({
 
   return (
     <>
-      <SmoothScroll />
       <FreeWebinar track={tamil ? "tamil" : "english"} free={free} />
       <PolicyDialog policy={policy} onClose={() => setPolicy(null)} />
       <RegisterDialog
