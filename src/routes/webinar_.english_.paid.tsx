@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PaidWebinar, paidWebinarOptions } from "@/components/paid-webinar/PaidWebinar";
-export const Route = createFileRoute("/webinar_/english/paid")({
+export const Route = createFileRoute("/webinar_/english_/paid")({
   staticData: { sitemap: false },
   validateSearch: (q: Record<string, unknown>): { payment?: string } =>
     typeof q["payment"] === "string" ? { payment: q["payment"] } : {},

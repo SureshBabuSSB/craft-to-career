@@ -17,15 +17,16 @@ describe("App routing", () => {
 
   it("matches all Free Day 1 and Paid Day 2 webinar routes", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
-    for (const path of [
-      "/webinar",
-      "/webinar/english",
-      "/webinar/tamil",
-      "/webinar/tamil/paid",
-      "/webinar/english/paid",
-    ]) {
+    for (const [path, expectedId] of [
+      ["/webinar", "/webinar"],
+      ["/webinar/english", "/webinar_/english"],
+      ["/webinar/tamil", "/webinar_/tamil"],
+      ["/webinar/tamil/paid", "/webinar_/tamil_/paid"],
+      ["/webinar/english/paid", "/webinar_/english_/paid"],
+    ] as const) {
       const matches = router.matchRoutes(path);
-      expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
+      expect(matches).toHaveLength(2);
+      expect(matches.at(-1)?.routeId).toBe(expectedId);
     }
   });
 });
