@@ -86,7 +86,7 @@ describe("Dual-mode webinar layout", () => {
       expect(html).not.toMatch(/[—–]/);
       expect(html).toContain("Reserve Free Seat");
       expect(html).toContain("Included Free · Day 1");
-      expect(html).toContain("Day 2: Sunday, 11:00 AM IST");
+      expect(html).toContain("Day 2 · Sunday, 11:00 AM IST");
       expect(html).toContain("Day\u00a01, at\u00a0a\u00a0glance");
 
       const meta = freeWebinarHead(

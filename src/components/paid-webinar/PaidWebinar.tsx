@@ -20,6 +20,7 @@ import {
   FileCheck2,
   Gift,
   HeartHandshake,
+  HeartPulse,
   Languages,
   Lightbulb,
   Lock,
@@ -29,8 +30,10 @@ import {
   Play,
   Plus,
   Presentation,
+  ShoppingBag,
   Sparkles,
   Users,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -435,11 +438,11 @@ export function WebinarLanding({
 
   const heroScheduleDisplay = isFree ? day1When : day2When;
   const mobileBarTitle = isFree
-    ? `FREE • ${free?.timeLabel || "6:30 PM IST"}`
-    : `${price} • Day 2 Live`;
+    ? `FREE · ${free?.timeLabel || "6:30 PM IST"}`
+    : `${price} · Day 2 Live`;
   const mobileBarSub = isFree
-    ? `${free?.dateShort || "Saturday"} • ${seats}`
-    : `${paid?.webinar_date_label ? paidDate : "Sunday"} • ${seats}`;
+    ? `${free?.dateShort || "Saturday"} · ${seats}`
+    : `${paid?.webinar_date_label ? paidDate : "Sun 11 AM"} · ${seats}`;
   const supportHref = isFree ? free?.whatsappUrl || SUPPORT : SUPPORT;
 
   return (
@@ -493,8 +496,8 @@ export function WebinarLanding({
               <div className={s["badge"]}>
                 <span className={s["dot"]} />
                 {isFree
-                  ? `FREE LIVE IN ${track === "tamil" ? "TAMIL" : "ENGLISH"} • DAY 1 • ${total}`
-                  : `PAID LIVE WORKSHOP • ${price} • DAY 2`}
+                  ? `FREE LIVE IN ${track === "tamil" ? "TAMIL" : "ENGLISH"} · DAY 1 · ${total}`
+                  : `PAID LIVE WORKSHOP · ${price} · DAY 2`}
               </div>
               <h1>
                 <span>
@@ -519,7 +522,7 @@ export function WebinarLanding({
               </div>
               {!isFree && (
                 <p className={s["heroMicro"]}>
-                  {price} commitment seat • Fully adjusted against your cohort fee if you choose to
+                  {price} commitment seat · Fully adjusted against your cohort fee if you choose to
                   join later.
                 </p>
               )}
@@ -543,6 +546,49 @@ export function WebinarLanding({
                   </li>
                 )}
               </ul>
+
+              {!isFree && (
+                <div className={s["stepper"]} aria-label="2-step weekend progress">
+                  <div className={s["stepItem"]}>
+                    <div className={s["stepNodeCol"]} aria-hidden>
+                      <span className={s["stepNodeDone"]}>
+                        <Check size={14} strokeWidth={2.6} />
+                      </span>
+                      <i className={s["stepConnector"]} />
+                    </div>
+                    <div className={`${s["stepCard"]} ${s["stepMuted"]}`}>
+                      <div className={s["stepHeadLine"]}>
+                        <span className={s["stepKicker"]}>Day 1</span>
+                        <h3>Think Before You Design</h3>
+                        <span className={s["stepPillDone"]}>
+                          <Check size={11} strokeWidth={2.5} aria-hidden />
+                          Completed
+                        </span>
+                      </div>
+                      <p>
+                        Saturday · 6:30 PM IST · Product thinking, human-centric UX, and real-world
+                        product AI.
+                      </p>
+                    </div>
+                  </div>
+                  <div className={s["stepItem"]}>
+                    <div className={s["stepNodeCol"]} aria-hidden>
+                      <span className={s["stepNodeActive"]}>2</span>
+                    </div>
+                    <div className={`${s["stepCard"]} ${s["stepActive"]}`}>
+                      <div className={s["stepHeadLine"]}>
+                        <span className={s["stepKicker"]}>Day 2</span>
+                        <h3>Build It Live with AI</h3>
+                        <span className={s["stepPillNext"]}>YOUR NEXT STEP</span>
+                      </div>
+                      <p>
+                        {day2When} · ATS-ready UX resume (~10 mins with AI), storytelling, and
+                        portfolio.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className={s["hostedBy"]}>
                 <span className={s["avatars"]}>
@@ -633,30 +679,23 @@ export function WebinarLanding({
                           with AI, with the ATS score shown before and after.
                         </p>
                         <span className={s["tool"]}>
-                          <Sparkles size={13} /> Built with AI &amp; Codex
+                          <Sparkles size={13} /> Built with AI
                         </span>
                       </div>
-                      <div className={s["atsEditorial"]} aria-hidden>
-                        <div className={s["atsHead"]}>
-                          <span>ATS Resume Check</span>
-                          <strong>Example scores</strong>
-                        </div>
-                        <div className={s["atsMetrics"]}>
-                          <div className={s["atsStat"]}>
-                            <small>Before</small>
-                            <span className={s["atsScoreMuted"]}>41%</span>
-                            <i className={s["atsBarTrack"]}>
-                              <b className={s["atsBarMuted"]} style={{ width: "41%" }} />
-                            </i>
+                      <div className={s["visual"]} aria-hidden>
+                        <div className={s["atsEditorialCard"]}>
+                          <div className={s["atsRingsRow"]}>
+                            <div className={s["atsGauge"]}>
+                              <Ring value={41} size={76} muted />
+                              <span className={s["atsLabelMuted"]}>Before</span>
+                            </div>
+                            <ArrowRight size={16} className={s["atsArrow"]} />
+                            <div className={s["atsGauge"]}>
+                              <Ring value={92} size={84} />
+                              <span className={s["atsLabelHot"]}>After</span>
+                            </div>
                           </div>
-                          <ArrowRight size={16} className={s["atsArrow"]} />
-                          <div className={`${s["atsStat"]} ${s["atsStatAfter"]}`}>
-                            <small>After live AI draft</small>
-                            <span className={s["atsScoreHot"]}>92%</span>
-                            <i className={s["atsBarTrack"]}>
-                              <b className={s["atsBarHot"]} style={{ width: "92%" }} />
-                            </i>
-                          </div>
+                          <p className={s["atsCaption"]}>Example scores</p>
                         </div>
                       </div>
                     </article>
@@ -674,12 +713,24 @@ export function WebinarLanding({
                         </p>
                       </div>
                       <div className={s["visual"]} aria-hidden>
-                        <div className={s["slides"]}>
-                          {["Context", "Decision", "Impact"].map((t, i) => (
-                            <div key={t}>
-                              <em>0{i + 1}</em>
-                              {t}
-                              <i className={s["shimmer"]} />
+                        <div className={s["storyFlow"]}>
+                          {[
+                            { label: "Context", hot: false },
+                            { label: "Decision", hot: true },
+                            { label: "Impact", hot: false },
+                          ].map((step, i) => (
+                            <div key={step.label} className={s["storyStepWrap"]}>
+                              <div className={s["storyTile"]}>
+                                <div className={s["storyTileTop"]}>
+                                  <em>0{i + 1}</em>
+                                  <span
+                                    className={`${s["storyDot"]} ${step.hot ? s["storyDotHot"] : ""}`}
+                                  />
+                                </div>
+                                <strong>{step.label}</strong>
+                                <i className={s["shimmer"]} />
+                              </div>
+                              {i < 2 && <ArrowRight size={13} className={s["storyArrow"]} />}
                             </div>
                           ))}
                         </div>
@@ -700,17 +751,23 @@ export function WebinarLanding({
                           <Sparkles size={13} /> Built with Agentic AI
                         </span>
                       </div>
-                      <div className={s["portfolioFrame"]} aria-hidden>
+                      <div className={s["visual"]} aria-hidden>
                         <div className={s["browser"]}>
                           <div className={s["browserBar"]}>
                             <i />
                             <i />
                             <i />
+                            <span className={s["browserUrl"]} />
                           </div>
                           <div className={s["browserBody"]}>
-                            <b className={s["shimmer"]} />
-                            <span className={s["shimmer"]} />
-                            <div>
+                            <div className={s["browserHeroRow"]}>
+                              <div className={s["browserHeroText"]}>
+                                <b className={s["shimmer"]} />
+                                <span className={s["shimmer"]} />
+                              </div>
+                              <em className={s["browserCtaPill"]} />
+                            </div>
+                            <div className={s["browserCardsGrid"]}>
                               <i className={s["shimmer"]} />
                               <i className={s["shimmer"]} />
                               <i className={s["shimmer"]} />
@@ -816,12 +873,36 @@ export function WebinarLanding({
                         </p>
                       </div>
                       <div className={s["visual"]} aria-hidden>
-                        <div className={s["slides"]}>
-                          {["E-Com", "Quick Com", "Healthcare"].map((t, i) => (
-                            <div key={t}>
-                              <em>0{i + 1}</em>
-                              {t}
-                              <i className={s["shimmer"]} />
+                        <div className={s["industryStack"]}>
+                          {[
+                            {
+                              num: "01",
+                              title: "E-Com",
+                              hint: "Smart discovery",
+                              Icon: ShoppingBag,
+                            },
+                            {
+                              num: "02",
+                              title: "Quick Com",
+                              hint: "Fast reorder",
+                              Icon: Zap,
+                            },
+                            {
+                              num: "03",
+                              title: "Healthcare",
+                              hint: "Symptom triage",
+                              Icon: HeartPulse,
+                            },
+                          ].map(({ num, title, hint, Icon }) => (
+                            <div key={title} className={s["industryPill"]}>
+                              <span className={s["industryIconBadge"]}>
+                                <Icon size={13} strokeWidth={2} />
+                              </span>
+                              <div className={s["industryText"]}>
+                                <em>{num}</em>
+                                <strong>{title}</strong>
+                              </div>
+                              <span className={s["industryHint"]}>{hint}</span>
                             </div>
                           ))}
                         </div>
@@ -857,41 +938,58 @@ export function WebinarLanding({
               </div>
 
               {isFree && (
-                <div style={{ marginTop: 28 }}>
+                <div style={{ marginTop: 24 }}>
                   <div className={s["blurredZone"]}>
                     <div className={s["blurredInner"]} aria-hidden="true">
-                      <div className={s["bento"]}>
-                        <article className={`${s["card"]} ${s["wide"]}`}>
-                          <div className={s["cardText"]}>
-                            <h3>Hands-On Guided Workflow Session</h3>
-                            <p>
-                              Live practical walkthrough and guided step-by-step demonstration
-                              shared during the session.
-                            </p>
+                      <div className={s["blurredGrid"]}>
+                        <div className={s["blurDummyCard"]}>
+                          <div className={s["blurRings"]}>
+                            <svg viewBox="0 0 60 60">
+                              <circle cx="30" cy="30" r="22" className={s["blurTrack"]} />
+                              <circle cx="30" cy="30" r="22" className={s["blurArcMuted"]} />
+                            </svg>
+                            <svg viewBox="0 0 60 60">
+                              <circle cx="30" cy="30" r="22" className={s["blurTrack"]} />
+                              <circle cx="30" cy="30" r="22" className={s["blurArcHot"]} />
+                            </svg>
                           </div>
-                          <div className={s["visual"]}>
-                            <div className={s["board"]}>
-                              <i className={s["shimmer"]} />
-                              <i className={s["shimmer"]} />
+                          <span className={s["blurBarLg"]} />
+                          <span className={s["blurBarSm"]} />
+                        </div>
+                        <div className={s["blurDummyCard"]}>
+                          <div className={s["blurMiniPills"]}>
+                            <i />
+                            <i />
+                            <i />
+                          </div>
+                          <span className={s["blurBarLg"]} />
+                          <span className={s["blurBarMd"]} />
+                        </div>
+                        <div className={s["blurDummyCard"]}>
+                          <div className={s["blurBrowser"]}>
+                            <div className={s["blurChrome"]}>
+                              <i />
+                              <i />
+                              <i />
+                            </div>
+                            <span className={s["blurCtaBar"]} />
+                            <div className={s["blurBoxGrid"]}>
+                              <i />
+                              <i />
+                              <i />
                             </div>
                           </div>
-                        </article>
-                        <article className={s["card"]}>
-                          <div className={s["cardText"]}>
-                            <h3>Live Practical Build &amp; Q&amp;A</h3>
-                            <p>Interactive structure walkthrough revealed to Day 1 attendees.</p>
-                          </div>
-                        </article>
+                        </div>
                       </div>
                     </div>
                     <div className={s["lockOverlay"]}>
                       <div className={s["lockCard"]}>
-                        <span className={s["lockIconCircle"]} aria-hidden>
-                          <Lock size={20} strokeWidth={2.2} />
+                        <span className={s["lockIconSquare"]} aria-hidden>
+                          <Lock size={18} strokeWidth={2.2} />
                         </span>
                         <strong>Hands-On AI Build</strong>
-                        <span className={s["lockSchedule"]}>Day 2: Sunday, 11:00 AM IST</span>
-                        <span>Details shared live on Saturday at the end of Day 1.</span>
+                        <span className={s["lockSchedule"]}>Day 2 · Sunday, 11:00 AM IST</span>
+                        <span>Details shared live at the end of Day 1.</span>
                       </div>
                     </div>
                     <p className={s["srOnly"]}>
@@ -1162,17 +1260,17 @@ export function WebinarLanding({
           </section>
         </main>
 
-        <footer className="mx-2 mb-2 rounded-[28px] bg-ink py-16 text-ink-foreground">
-          <div className="container-page grid gap-10 md:grid-cols-12">
+        <footer className="mx-2 mb-2 rounded-[24px] bg-ink py-12 text-ink-foreground">
+          <div className="container-page grid gap-8 md:grid-cols-12">
             <div className="md:col-span-6">
               <img
                 src={logoLight}
                 alt="Craft to Career"
                 loading="lazy"
                 decoding="async"
-                className="h-14 w-auto"
+                className="h-12 w-auto"
               />
-              <p className="mt-5 max-w-sm text-ink-foreground/70">
+              <p className="mt-4 max-w-sm text-ink-foreground/70">
                 Craft to Career helps aspiring and growing designers develop practical skills,
                 strengthen their design thinking and move towards meaningful career opportunities.
               </p>
@@ -1221,7 +1319,7 @@ export function WebinarLanding({
               </ul>
             </div>
           </div>
-          <div className="container-page mt-12 border-t border-ink-foreground/10 pt-6 text-sm text-ink-foreground/55">
+          <div className="container-page mt-8 border-t border-ink-foreground/10 pt-5 text-sm text-ink-foreground/55">
             © {new Date().getFullYear()} Craft to Career. All rights reserved.
           </div>
         </footer>
@@ -1434,6 +1532,9 @@ function ResourceStack({ isFree, price }: { isFree: boolean; price: string }) {
         <button type="button" aria-label="Previous resource" onClick={prev}>
           <ArrowLeft size={18} />
         </button>
+        <span className={s["stackCount"]}>
+          0{active + 1} / 0{n}
+        </span>
         <button type="button" aria-label="Next resource" onClick={next}>
           <ArrowRight size={18} />
         </button>
