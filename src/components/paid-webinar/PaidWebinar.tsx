@@ -547,49 +547,6 @@ export function WebinarLanding({
                 )}
               </ul>
 
-              {!isFree && (
-                <div className={s["stepper"]} aria-label="2-step weekend progress">
-                  <div className={s["stepItem"]}>
-                    <div className={s["stepNodeCol"]} aria-hidden>
-                      <span className={s["stepNodeDone"]}>
-                        <Check size={14} strokeWidth={2.6} />
-                      </span>
-                      <i className={s["stepConnector"]} />
-                    </div>
-                    <div className={`${s["stepCard"]} ${s["stepMuted"]}`}>
-                      <div className={s["stepHeadLine"]}>
-                        <span className={s["stepKicker"]}>Day 1</span>
-                        <h3>Think Before You Design</h3>
-                        <span className={s["stepPillDone"]}>
-                          <Check size={11} strokeWidth={2.5} aria-hidden />
-                          Completed
-                        </span>
-                      </div>
-                      <p>
-                        Saturday · 6:30 PM IST · Product thinking, human-centric UX, and real-world
-                        product AI.
-                      </p>
-                    </div>
-                  </div>
-                  <div className={s["stepItem"]}>
-                    <div className={s["stepNodeCol"]} aria-hidden>
-                      <span className={s["stepNodeActive"]}>2</span>
-                    </div>
-                    <div className={`${s["stepCard"]} ${s["stepActive"]}`}>
-                      <div className={s["stepHeadLine"]}>
-                        <span className={s["stepKicker"]}>Day 2</span>
-                        <h3>Build It Live with AI</h3>
-                        <span className={s["stepPillNext"]}>YOUR NEXT STEP</span>
-                      </div>
-                      <p>
-                        {day2When} · ATS-ready UX resume (~10 mins with AI), storytelling, and
-                        portfolio.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
               <div className={s["hostedBy"]}>
                 <span className={s["avatars"]}>
                   {people.map((p) => (
