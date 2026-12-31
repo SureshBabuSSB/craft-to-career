@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import homeCover from "@/assets/og-home-cover.jpg";
+import { SITE_ORIGIN } from "@/lib/safe-values";
 import { siteSettingsQuery, settingsWithin } from "@/lib/site";
 import { SmoothScroll } from "@/components/landing/SmoothScroll";
 import { Navbar, Hero, LearningExperience } from "@/components/landing/Top";
@@ -17,7 +19,14 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Craft to Career | Practical UI/UX + AI Design Academy & Live Webinars" },
       { property: "og:description", content: "Bridge the gap between learning UI/UX tools and building a real product design career. Live Tamil + English mentorship, AI-assisted workflows, and real portfolio case studies." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: `${SITE_ORIGIN}/` },
+      { property: "og:image", content: `${SITE_ORIGIN}${homeCover}` },
+      { property: "og:image:type", content: "image/jpeg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "Craft to Career: Master UI/UX Design From Scratch with live Tamil and English mentorship" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: `${SITE_ORIGIN}${homeCover}` },
     ],
   }),
   // Prices usually arrive within a moment; never hold the first paint for a slow lookup.

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { callLeadRow, callRequestSchema, nextLeadId, type CallRequest } from "@/data/call-request";
-import { callNotifyRecipient, callRequestEmail } from "./call-email";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { callInviteSchema, callLeadRow, callRequestSchema, nextLeadId, type CallRequest } from "@/data/call-request";
 
 /** Adds the request to the CRM sheet's Leads tab with the next Lead ID and returns it. */
 async function addCallLead(req: CallRequest, submittedAt: string): Promise<string> {
@@ -14,9 +14,10 @@ async function addCallLead(req: CallRequest, submittedAt: string): Promise<strin
 
 /** Sends an internal Gmail alert so 1:1 call requests are never missed; failures only log. */
 async function notifyCallRequest(input: { id: string; req: CallRequest; submittedAt: string; leadId?: string | undefined }) {
-  const [{ gmailHeaders, sendGmail }, { emailMime }] = await Promise.all([
+  const [{ gmailHeaders, sendGmail }, { emailMime }, { callNotifyRecipient, callRequestEmail }] = await Promise.all([
     import("./gmail.server"),
     import("./welcome-email"),
+    import("./call-email"),
   ]);
   const to = callNotifyRecipient(process.env["CALL_NOTIFY_EMAIL"]);
   const mail = callRequestEmail({ req: input.req, submittedAt: input.submittedAt, leadId: input.leadId });
@@ -32,7 +33,7 @@ export const requestCall = createServerFn({ method: "POST" })
     const { istTimestamp } = await import("./integrations.server");
     const { data: inserted, error } = await supabaseAdmin
       .from("call_requests")
-      .insert({ name: data.name, phone: `+91${data.phone}`, background: data.background })
+      .insert({ name: data.name, email: data.email ?? null, phone: `+91${data.phone}`, background: data.background })
       .select("id")
       .single();
     if (error) { console.error("call request failed", error); return { ok: false }; }
@@ -43,4 +44,26 @@ export const requestCall = createServerFn({ method: "POST" })
       await notifyCallRequest({ id: inserted?.id ?? crypto.randomUUID(), req: data, submittedAt, leadId });
     } catch (e) { console.error("call request email alert failed", e); }
     return { ok: true };
+  });
+
+/** Role-checked admin action: sends a crafted 15-minute Google Meet invite email to a 1:1 call lead. */
+export const sendCallInvite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => callInviteSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const [{ requireWelcomeAdmin }, { gmailHeaders, sendGmail }, { emailMime }, { callInviteEmail }] = await Promise.all([
+      import("./welcome-admin.server"),
+      import("./gmail.server"),
+      import("./welcome-email"),
+      import("./call-email"),
+    ]);
+    await requireWelcomeAdmin(context.supabase, context.userId);
+    const mail = callInviteEmail(data);
+    const raw = emailMime({
+      to: data.to,
+      ...mail,
+      messageId: `call-invite.${data.callId}.${Date.now()}@crafttocareer.site`,
+    });
+    const messageId = await sendGmail(await gmailHeaders(), raw);
+    return { ok: true, messageId };
   });

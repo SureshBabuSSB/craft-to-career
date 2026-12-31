@@ -63,6 +63,7 @@ export type Database = {
         Row: {
           background: string
           created_at: string
+          email: string | null
           id: string
           name: string
           phone: string
@@ -71,6 +72,7 @@ export type Database = {
         Insert: {
           background: string
           created_at?: string
+          email?: string | null
           id?: string
           name: string
           phone: string
@@ -78,6 +80,7 @@ export type Database = {
         Update: {
           background?: string
           created_at?: string
+          email?: string | null
           id?: string
           name?: string
           phone?: string

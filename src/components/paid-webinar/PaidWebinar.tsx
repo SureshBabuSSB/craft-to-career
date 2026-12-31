@@ -897,62 +897,32 @@ export function WebinarLanding({
               {isFree && (
                 <div style={{ marginTop: 24 }}>
                   <div className={s["blurredZone"]}>
-                    <div className={s["blurredInner"]} aria-hidden="true">
-                      <div className={s["blurredGrid"]}>
-                        <div className={s["blurDummyCard"]}>
-                          <div className={s["blurRings"]}>
-                            <svg viewBox="0 0 60 60">
-                              <circle cx="30" cy="30" r="22" className={s["blurTrack"]} />
-                              <circle cx="30" cy="30" r="22" className={s["blurArcMuted"]} />
-                            </svg>
-                            <svg viewBox="0 0 60 60">
-                              <circle cx="30" cy="30" r="22" className={s["blurTrack"]} />
-                              <circle cx="30" cy="30" r="22" className={s["blurArcHot"]} />
-                            </svg>
-                          </div>
-                          <span className={s["blurBarLg"]} />
-                          <span className={s["blurBarSm"]} />
-                        </div>
-                        <div className={s["blurDummyCard"]}>
-                          <div className={s["blurMiniPills"]}>
-                            <i />
-                            <i />
-                            <i />
-                          </div>
-                          <span className={s["blurBarLg"]} />
-                          <span className={s["blurBarMd"]} />
-                        </div>
-                        <div className={s["blurDummyCard"]}>
-                          <div className={s["blurBrowser"]}>
-                            <div className={s["blurChrome"]}>
-                              <i />
-                              <i />
-                              <i />
-                            </div>
-                            <span className={s["blurCtaBar"]} />
-                            <div className={s["blurBoxGrid"]}>
-                              <i />
-                              <i />
-                              <i />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className={s["lockOverlay"]}>
-                      <div className={s["lockCard"]}>
+                    <div className={s["day2PreviewRow"]}>
+                      <div className={s["day2PreviewLeft"]}>
                         <span className={s["lockIconSquare"]} aria-hidden>
-                          <Lock size={18} strokeWidth={2.2} />
+                          <Lock size={18} strokeWidth={1.75} />
                         </span>
-                        <strong>Hands-On AI Build</strong>
-                        <span className={s["lockSchedule"]}>Day 2 · Sunday, 11:00 AM IST</span>
-                        <span>Details shared live at the end of Day 1.</span>
+                        <div className={s["day2PreviewText"]}>
+                          <span className={s["lockSchedule"]}>Day 2 · Sunday, 11:00 AM IST</span>
+                          <strong>Hands-On AI Build</strong>
+                          <span>Optional follow-up session. Details shared live at the end of Day 1.</span>
+                        </div>
+                      </div>
+                      <div className={s["day2PreviewChips"]} aria-hidden="true">
+                        <span>
+                          <Lock size={12} strokeWidth={1.75} />
+                          Live build
+                        </span>
+                        <span>
+                          <Lock size={12} strokeWidth={1.75} />
+                          Templates
+                        </span>
+                        <span>
+                          <Lock size={12} strokeWidth={1.75} />
+                          Q&amp;A
+                        </span>
                       </div>
                     </div>
-                    <p className={s["srOnly"]}>
-                      Day 2 is a hands-on AI build scheduled for Sunday at 11:00 AM IST. Full
-                      details are revealed live at the end of Saturday’s Day 1 session.
-                    </p>
                   </div>
                 </div>
               )}
@@ -986,20 +956,18 @@ export function WebinarLanding({
                       </div>
                     </div>
                     <div className={s["day2NextCard"]}>
-                      <div className={s["day2NextFlow"]} aria-hidden="true">
-                        <span className={s["day2DotDone"]} />
-                        <i className={s["day2FlowLine"]} />
-                        <span className={s["day2DotNext"]}>2</span>
-                      </div>
+                      <span className={s["day2NextIcon"]} aria-hidden="true">
+                        <CalendarDays size={18} strokeWidth={1.75} />
+                      </span>
                       <div className={s["day2NextBody"]}>
-                        <small>Follow-Up Session · Sunday, 11:00 AM IST</small>
+                        <small>Optional Follow-Up · Sunday, 11:00 AM IST</small>
                         <strong>Weekend Hands-On Workshop</strong>
                         <p>
-                          Where Saturday’s thinking turns into a live weekend build. Details are
-                          shared directly with Day 1 attendees.
+                          A separate live build session after Day 1. Full details are shared
+                          directly with Saturday attendees.
                         </p>
                       </div>
-                      <span className={s["day2NextTag"]}>Shared live on Saturday</span>
+                      <span className={s["day2NextTag"]}>Shared on Saturday</span>
                     </div>
                   </>
                 ) : (

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { CheckCircle2, ChevronDown } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { callBackgrounds, callRequestSchema } from "@/data/call-request";
+import { callBackgrounds, callRequestFormSchema } from "@/data/call-request";
 import { requestCall } from "@/lib/call.functions";
 import { Cta } from "./Reveal";
 
@@ -28,7 +28,12 @@ export function BookCallDialog() {
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const parsed = callRequestSchema.safeParse({ name: f.get("name"), phone: String(f.get("phone") ?? "").replace(/\D/g, ""), background: f.get("background") });
+    const parsed = callRequestFormSchema.safeParse({
+      name: f.get("name"),
+      email: f.get("email"),
+      phone: String(f.get("phone") ?? "").replace(/\D/g, ""),
+      background: f.get("background"),
+    });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Please check your details"); return; }
     setBusy(true); setError("");
     try {
@@ -44,7 +49,7 @@ export function BookCallDialog() {
           <div className="py-4 text-center">
             <CheckCircle2 className="mx-auto size-12 text-primary" />
             <DialogTitle className="mt-4 text-2xl font-semibold">Request received!</DialogTitle>
-            <DialogDescription className="mt-2 text-base">Our team will reach you on WhatsApp to schedule your 1:1 call.</DialogDescription>
+            <DialogDescription className="mt-2 text-base">Our team will reach you on WhatsApp and email to schedule your 15-minute 1:1 call.</DialogDescription>
           </div>
         ) : (
           <form onSubmit={submit} noValidate>
@@ -52,6 +57,7 @@ export function BookCallDialog() {
             <DialogDescription className="mt-2 text-base">Talk to a mentor about the program and your goals.</DialogDescription>
             <div className="mt-6 space-y-4">
               <label className="block text-sm font-medium">Full Name<input name="name" autoComplete="name" maxLength={100} required className={field} /></label>
+              <label className="block text-sm font-medium">Email Address<input name="email" type="email" inputMode="email" autoComplete="email" maxLength={160} placeholder="you@example.com" required className={field} /></label>
               <div>
                 <label htmlFor="call-phone" className="block text-sm font-medium">WhatsApp Number</label>
                 <div className="mt-1.5 flex h-12 w-full overflow-hidden rounded-lg border border-input bg-background focus-within:ring-2 focus-within:ring-primary">

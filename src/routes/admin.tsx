@@ -12,6 +12,8 @@ import { WelcomeDeliveries } from "@/components/admin/WelcomeDeliveries";
 import { Enrollments } from "@/components/admin/Enrollments";
 import { WebinarEmails } from "@/components/admin/WebinarEmails";
 import { PaidWebinarAdmin } from "@/components/admin/PaidWebinarAdmin";
+import { CallInviteDialog } from "@/components/admin/CallInviteDialog";
+import { Mail } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
   validateSearch: (q: Record<string, unknown>): { paidTrack?: string; paidFilter?: string; paidPage?: number } => ({
@@ -102,22 +104,54 @@ function Dashboard() {
   );
 }
 
-type CallRow = { id: string; name: string; phone: string; background: string; created_at: string };
+type CallRow = { id: string; name: string; phone: string; background: string; created_at: string; email?: string | null };
 function CallRequests() {
   const [list, setList] = useState<CallRow[]>([]);
+  const [inviteLead, setInviteLead] = useState<CallRow | null>(null);
+  const [sentTo, setSentTo] = useState<Record<string, string>>({});
   useEffect(() => {
     supabase.from("call_requests").select("*").order("created_at", { ascending: false }).then(({ data, error }) => { if (error) toast.error(error.message); else setList(data ?? []); });
   }, []);
   if (!list.length) return <p className="rounded-xl bg-card p-5 text-muted-foreground">No call requests yet.</p>;
   return (
-    <ul className="space-y-2">
-      {list.map((r) => (
-        <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-card p-4">
-          <div><p className="font-semibold">{r.name}</p><p className="text-sm text-muted-foreground">{r.background} - {new Date(r.created_at).toLocaleString("en-IN")}</p></div>
-          <a href={`https://wa.me/${r.phone.replace("+", "")}`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary-strong underline">{r.phone}</a>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="space-y-2">
+        {list.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card p-4">
+            <div className="min-w-0">
+              <p className="font-semibold">{r.name}</p>
+              <p className="text-sm text-muted-foreground">
+                {r.background} - {new Date(r.created_at).toLocaleString("en-IN")}
+                {r.email ? ` - ${r.email}` : ""}
+              </p>
+              {sentTo[r.id] && (
+                <p className="mt-1 text-xs font-medium text-primary-strong">
+                  15-min invite sent to {sentTo[r.id]}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <a href={`https://wa.me/${r.phone.replace("+", "")}`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary-strong underline">{r.phone}</a>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setInviteLead(r)}
+                className="h-9 gap-1.5 rounded-lg"
+              >
+                <Mail className="size-4" aria-hidden />
+                {sentTo[r.id] ? "Resend Email" : "Send Email"}
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <CallInviteDialog
+        lead={inviteLead}
+        onClose={() => setInviteLead(null)}
+        onSent={(callId, toEmail) => setSentTo((prev) => ({ ...prev, [callId]: toEmail }))}
+      />
+    </>
   );
 }
 
