@@ -1,21 +1,46 @@
 import { createServerFn } from "@tanstack/react-start";
 import { callLeadRow, callRequestSchema, nextLeadId, type CallRequest } from "@/data/call-request";
+import { callNotifyRecipient, callRequestEmail } from "./call-email";
 
-/** Adds the request to the CRM sheet's Leads tab with the next Lead ID. */
-async function addCallLead(req: CallRequest) {
-  const { istTimestamp, sheets } = await import("./integrations.server");
+/** Adds the request to the CRM sheet's Leads tab with the next Lead ID and returns it. */
+async function addCallLead(req: CallRequest, submittedAt: string): Promise<string> {
+  const { sheets } = await import("./integrations.server");
   const ids = await sheets<{ values?: string[][] }>("/values/Leads!J2:J");
-  const row = callLeadRow(req, nextLeadId((ids.values ?? []).map((r) => r[0] ?? "")), istTimestamp());
+  const leadId = nextLeadId((ids.values ?? []).map((r) => r[0] ?? ""));
+  const row = callLeadRow(req, leadId, submittedAt);
   await sheets("/values/Leads!A:P:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS", { method: "POST", body: { values: [row] } });
+  return leadId;
 }
 
-/** Saves a "Book a 1:1 Call" request; admins see it on /admin and it is added to the Leads tab. */
+/** Sends an internal Gmail alert so 1:1 call requests are never missed; failures only log. */
+async function notifyCallRequest(input: { id: string; req: CallRequest; submittedAt: string; leadId?: string | undefined }) {
+  const [{ gmailHeaders, sendGmail }, { emailMime }] = await Promise.all([
+    import("./gmail.server"),
+    import("./welcome-email"),
+  ]);
+  const to = callNotifyRecipient(process.env["CALL_NOTIFY_EMAIL"]);
+  const mail = callRequestEmail({ req: input.req, submittedAt: input.submittedAt, leadId: input.leadId });
+  const raw = emailMime({ to, ...mail, messageId: `call.${input.id}@crafttocareer.site` });
+  await sendGmail(await gmailHeaders(), raw);
+}
+
+/** Saves a "Book a 1:1 Call" request; admins see it on /admin, it is added to the Leads tab, and an alert email is sent. */
 export const requestCall = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => callRequestSchema.parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("call_requests").insert({ name: data.name, phone: `+91${data.phone}`, background: data.background });
+    const { istTimestamp } = await import("./integrations.server");
+    const { data: inserted, error } = await supabaseAdmin
+      .from("call_requests")
+      .insert({ name: data.name, phone: `+91${data.phone}`, background: data.background })
+      .select("id")
+      .single();
     if (error) { console.error("call request failed", error); return { ok: false }; }
-    try { await addCallLead(data); } catch (e) { console.error("call lead sheet copy failed", e); }
+    const submittedAt = istTimestamp();
+    let leadId: string | undefined;
+    try { leadId = await addCallLead(data, submittedAt); } catch (e) { console.error("call lead sheet copy failed", e); }
+    try {
+      await notifyCallRequest({ id: inserted?.id ?? crypto.randomUUID(), req: data, submittedAt, leadId });
+    } catch (e) { console.error("call request email alert failed", e); }
     return { ok: true };
   });
