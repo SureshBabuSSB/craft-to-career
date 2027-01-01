@@ -3,8 +3,6 @@ import narenPhoto from "@/assets/naren-student.webp";
 import srideviPhoto from "@/assets/sridevi-student.webp";
 import sureshPhoto from "@/assets/suresh-babu-portrait.webp";
 import karthikPhoto from "@/assets/karthik-avatar.webp";
-import narenFace from "@/assets/naren-footer-face.webp";
-import srideviFace from "@/assets/sridevi-footer-face.webp";
 // Editable course content. Replace placeholders with the verified Craft to Career data.
 export const mentors = [
   {
@@ -86,30 +84,48 @@ export const feeAfterCoupon = (course: keyof typeof courseInvestments) => course
 export const balanceAfterReservation = (course: keyof typeof courseInvestments, withCoupon = false) =>
   (withCoupon ? feeAfterCoupon(course) : courseInvestments[course].fee) - courseInvestments[course].reservation;
 
-// Cohort student stories shown on the home page, in display order.
-export const testimonials = [
-  { name: "Naren", role: "Aspiring Product Designer (Joined via Webinar)", photo: narenFace, quote: "I had already completed a full UI/UX course elsewhere, yet I still lacked clarity. Joining Craft to Career after their webinar changed everything - they taught real-time UX problem solving and how to reverse-engineer products so I can adapt to any future tool beyond AI. Now I have complete confidence to crack interviews." },
-  { name: "Sridevi", role: "UI Designer (Returning After Career Gap)", photo: srideviFace, quote: "Coming back after a career gap, I had lost my confidence as a UI designer. Craft to Career helped me truly understand why UX thinking and design systems matter - not just screens. Today, I feel confident articulating my design decisions and cracking product design interviews." },
-  { name: "Karthik", role: "Career Switcher (Ex-Animator to UI/UX Designer)", photo: karthikPhoto, quote: "Joining the Craft to Career Communication Program gave me total clarity on how to present myself. Instead of generic templates, I learned how to structure my case studies through proper storytelling and refine my resume so I can confidently explain my design decisions in interviews." },
-];
-
-export type VideoTestimonial = {
+export type Testimonial = {
   id: string;
   name: string;
   role: string;
+  program: string;
   photo: string;
-  initials: string;
+  quote: string;
   hasVideo: boolean;
-  /** Add an MP4/WebM path (e.g. /videos/naren.mp4) when ready. */
   videoUrl: string;
 };
 
-// 5-card curved fan: 3 upcoming story slots flanking Naren (center 1st) and Sridevi (2nd).
-// Array order maps directly to visual arc positions [-2, -1, 0 (Center), +1, +2].
-export const videoTestimonials: readonly VideoTestimonial[] = [
-  { id: "upcoming-1", name: "Cohort Story 03", role: "Product Design Track · Recording Soon", photo: "", initials: "03", hasVideo: false, videoUrl: "" },
-  { id: "upcoming-2", name: "Cohort Story 04", role: "Career Switcher · Recording Soon", photo: "", initials: "04", hasVideo: false, videoUrl: "" },
-  { id: "naren", name: "Naren", role: "UI/UX Design Intern · LB Elite Travels", photo: narenPhoto, initials: "N", hasVideo: true, videoUrl: "/videos/naren-feedback.mp4" },
-  { id: "sridevi", name: "Sridevi", role: "Independent UX Designer · Freelancer", photo: srideviPhoto, initials: "S", hasVideo: true, videoUrl: "/videos/sridevi-feedback.mp4" },
-  { id: "upcoming-3", name: "Cohort Story 05", role: "UI/UX + AI Cohort · Recording Soon", photo: "", initials: "05", hasVideo: false, videoUrl: "" },
+// Cohort student stories shown in the unified split testimonial showcase on the home page.
+// Naren and Sridevi include video testimonials; Karthik shows his studio portrait and written story.
+export const testimonials: readonly Testimonial[] = [
+  {
+    id: "naren",
+    name: "Naren",
+    role: "UI/UX Design Intern, LB Elite Travels",
+    program: "UI/UX + AI Design",
+    photo: narenPhoto,
+    quote: "I had already completed a full UI/UX course elsewhere, yet I still lacked clarity. Joining Craft to Career after their webinar changed everything. They taught real-time UX problem solving and how to reverse-engineer products so I can adapt to any future tool beyond AI. Now I have complete confidence to crack interviews.",
+    hasVideo: true,
+    videoUrl: "/videos/naren-feedback.mp4",
+  },
+  {
+    id: "sridevi",
+    name: "Sridevi",
+    role: "Independent UX Designer, Freelancer",
+    program: "UI/UX + AI Design",
+    photo: srideviPhoto,
+    quote: "Coming back after a career gap, I had lost my confidence as a UI designer. Craft to Career helped me truly understand why UX thinking and design systems matter, not just screens. Today, I feel confident articulating my design decisions and cracking product design interviews.",
+    hasVideo: true,
+    videoUrl: "/videos/sridevi-feedback.mp4",
+  },
+  {
+    id: "karthik",
+    name: "Karthik",
+    role: "Career Switcher (Ex-Animator to UI/UX Designer)",
+    program: "Career Communication",
+    photo: karthikPhoto,
+    quote: "Joining the Craft to Career Communication Program gave me total clarity on how to present myself. Instead of generic templates, I learned how to structure my case studies through proper storytelling and refine my resume so I can confidently explain my design decisions in interviews.",
+    hasVideo: false,
+    videoUrl: "",
+  },
 ];
