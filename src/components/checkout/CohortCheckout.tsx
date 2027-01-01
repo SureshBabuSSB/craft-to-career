@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2, Clock, Lock, Tag } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { checkCoupon, startEnrollment } from "@/lib/enroll.functions";
+import { getPublicPaymentConfigFn } from "@/lib/upi-payments.functions";
+import { toPaymentProgramKey } from "@/lib/upi-payments";
+import { DirectUpiPanel, type DirectUpiLeadPayload } from "./DirectUpiPanel";
 import logoAsset from "@/assets/logo-dark.svg";
 import { checkoutSummary, courseTitles, type CourseKey } from "@/data/course";
 import { siteSettingsQuery, termsFor } from "@/lib/site";
@@ -52,15 +55,62 @@ export function CohortCheckoutForm({ initialCourse }: { initialCourse?: CourseKe
   const [codeError, setCodeError] = useState("");
   const [policy, setPolicy] = useState<PolicyKey | null>(null);
   const [info, setInfo] = useState({ email: "", name: "", phone: "" });
+  const [agreed, setAgreed] = useState(false);
   const [paying, setPaying] = useState(false);
   const [option, setOption] = useState<"reservation" | "full">("reservation");
+  const [methodChoice, setMethodChoice] = useState<"upi" | "razorpay">("upi");
   const enroll = useServerFn(startEnrollment);
   const couponCheck = useServerFn(checkCoupon);
+  const fetchPaymentConfig = useServerFn(getPublicPaymentConfigFn);
   const { data: settings } = useSuspenseQuery(siteSettingsQuery);
+  const { data: paymentConfig } = useQuery({
+    queryKey: ["public-payment-config"],
+    queryFn: () => fetchPaymentConfig(),
+    staleTime: 15_000,
+    refetchOnMount: "always",
+  });
+  const programKey = toPaymentProgramKey(course);
+  const activeMode = paymentConfig?.modes?.[programKey] ?? "razorpay";
+  const showDirectUpi = activeMode === "direct_upi" || (activeMode === "both" && methodChoice === "upi");
+  const showRazorpay = activeMode === "razorpay" || (activeMode === "both" && methodChoice === "razorpay");
   const terms = termsFor(settings, course);
   const sum = checkoutSummary(terms, discount, option);
   const reserveSum = checkoutSummary(terms, discount);
   const full = option === "full";
+
+  useEffect(() => {
+    if (activeMode === "direct_upi") setMethodChoice("upi");
+    else if (activeMode === "razorpay") setMethodChoice("razorpay");
+  }, [activeMode]);
+
+  const validateLeadForUpi = (): DirectUpiLeadPayload | null => {
+    const cleanName = info.name.trim();
+    const cleanEmail = info.email.trim();
+    const digits = info.phone.replace(/\D/g, "").slice(-10);
+    if (cleanName.length < 2 || startsLikeFormula(cleanName)) {
+      toast.error("Please enter your full name.");
+      return null;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || startsLikeFormula(cleanEmail)) {
+      toast.error("Please enter a valid email address.");
+      return null;
+    }
+    if (digits.length !== 10) {
+      toast.error("Please enter a 10-digit mobile number.");
+      return null;
+    }
+    if (!agreed) {
+      toast.error("Please agree to the Terms, Refund Policy, and Privacy Policy.");
+      return null;
+    }
+    return {
+      name: cleanName,
+      email: cleanEmail,
+      phone: digits,
+      couponCode: sum.couponApplied ? code.trim() : undefined,
+      paymentOption: option,
+    };
+  };
 
   const pay = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,9 +211,47 @@ export function CohortCheckoutForm({ initialCourse }: { initialCourse?: CourseKe
             {!full && <CheckoutSummaryRow label="Remaining balance" value={rupees(sum.balance)} />}
             {!full && <CheckoutSummaryRow label="Payment window" value={`${sum.dueDays} days from reservation`} />}
           </div>
-          <label className="flex items-start gap-2.5 text-sm text-muted-foreground"><input type="checkbox" required className="mt-1 accent-[var(--color-primary)]" /><span>I agree to the <button type="button" onClick={() => setPolicy("terms")} className="underline">Terms</button>, <button type="button" onClick={() => setPolicy("refund")} className="underline">Refund Policy</button> and <button type="button" onClick={() => setPolicy("privacy")} className="underline">Privacy Policy</button>.</span></label>
-          <div className="max-sm:sticky max-sm:bottom-0 max-sm:z-20 max-sm:-mx-4 max-sm:border-t max-sm:border-border max-sm:bg-card max-sm:px-4 max-sm:py-3"><button type="submit" disabled={paying} className="h-12 w-full rounded-lg bg-primary text-[15px] font-semibold text-primary-foreground transition hover:bg-primary-strong disabled:opacity-60">{paying ? "Opening secure payment…" : full ? `Pay ${rupees(sum.total)} & Enroll` : `Pay ${rupees(sum.payToday)} & Reserve Seat`}</button></div>
-          <p className="flex items-center justify-center gap-2 rounded-lg bg-secondary py-3 text-sm text-muted-foreground"><Lock strokeWidth={1.5} className="size-4" />Payments are secure and encrypted · Razorpay</p>
+          <label className="flex items-start gap-2.5 text-sm text-muted-foreground"><input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 accent-[var(--color-primary)]" /><span>I agree to the <button type="button" onClick={() => setPolicy("terms")} className="underline">Terms</button>, <button type="button" onClick={() => setPolicy("refund")} className="underline">Refund Policy</button> and <button type="button" onClick={() => setPolicy("privacy")} className="underline">Privacy Policy</button>.</span></label>
+          {activeMode === "both" && (
+            <div>
+              <p className="mb-2 text-sm font-medium">Choose payment method</p>
+              <div role="tablist" aria-label="Payment method" className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-secondary/60 p-1">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={methodChoice === "upi"}
+                  onClick={() => setMethodChoice("upi")}
+                  className={`min-h-[44px] rounded-lg px-3 text-sm font-medium transition-colors ${methodChoice === "upi" ? "border border-border bg-card text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  Pay via UPI
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={methodChoice === "razorpay"}
+                  onClick={() => setMethodChoice("razorpay")}
+                  className={`min-h-[44px] rounded-lg px-3 text-sm font-medium transition-colors ${methodChoice === "razorpay" ? "border border-border bg-card text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  Card or NetBanking
+                </button>
+              </div>
+            </div>
+          )}
+          {showDirectUpi && (
+            <DirectUpiPanel
+              programKey={programKey}
+              programLabel={courseTitles[course]}
+              amountRupees={sum.payToday}
+              upiConfig={paymentConfig?.upiConfig ?? null}
+              onBeforeSubmit={validateLeadForUpi}
+            />
+          )}
+          {showRazorpay && (
+            <>
+              <div className="max-sm:sticky max-sm:bottom-0 max-sm:z-20 max-sm:-mx-4 max-sm:border-t max-sm:border-border max-sm:bg-card max-sm:px-4 max-sm:py-3"><button type="submit" disabled={paying} className="h-12 w-full rounded-lg bg-primary text-[15px] font-semibold text-primary-foreground transition hover:bg-primary-strong disabled:opacity-60">{paying ? "Opening secure payment…" : full ? `Pay ${rupees(sum.total)} & Enroll` : `Pay ${rupees(sum.payToday)} & Reserve Seat`}</button></div>
+              <p className="flex items-center justify-center gap-2 rounded-lg bg-secondary py-3 text-sm text-muted-foreground"><Lock strokeWidth={1.5} className="size-4" />Payments are secure and encrypted · Razorpay</p>
+            </>
+          )}
           <p className="text-center text-xs text-muted-foreground">{(["terms", "privacy", "refund"] as const).map((k, i) => <span key={k}>{i > 0 && " · "}<button type="button" onClick={() => setPolicy(k)} className="hover:text-foreground">{policyTitle[k]}</button></span>)}</p>
         </form>
       </section>

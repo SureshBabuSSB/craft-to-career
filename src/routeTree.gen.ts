@@ -21,6 +21,7 @@ import { Route as WebinarRouteImport } from './routes/webinar'
 import { Route as WebinarEnglishRouteImport } from './routes/webinar_.english'
 import { Route as WebinarTamilRouteImport } from './routes/webinar_.tamil'
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
+import { Route as ApiPublicUpiBankCreditRouteImport } from './routes/api/public/upi-bank-credit'
 import { Route as ApiPublicWebinarSyncRouteImport } from './routes/api/public/webinar-sync'
 import { Route as WebinarEnglishPaidRouteImport } from './routes/webinar_.english_.paid'
 import { Route as WebinarTamilPaidRouteImport } from './routes/webinar_.tamil_.paid'
@@ -88,6 +89,11 @@ const ApiPublicRazorpayWebhookRoute =
     path: '/api/public/razorpay-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicUpiBankCreditRoute = ApiPublicUpiBankCreditRouteImport.update({
+  id: '/api/public/upi-bank-credit',
+  path: '/api/public/upi-bank-credit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicWebinarSyncRoute = ApiPublicWebinarSyncRouteImport.update({
   id: '/api/public/webinar-sync',
   path: '/api/public/webinar-sync',
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/webinar/english': typeof WebinarEnglishRoute
   '/webinar/tamil': typeof WebinarTamilRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
+  '/api/public/upi-bank-credit': typeof ApiPublicUpiBankCreditRoute
   '/api/public/webinar-sync': typeof ApiPublicWebinarSyncRoute
   '/webinar/english/paid': typeof WebinarEnglishPaidRoute
   '/webinar/tamil/paid': typeof WebinarTamilPaidRoute
@@ -148,6 +155,7 @@ export interface FileRoutesByTo {
   '/webinar/english': typeof WebinarEnglishRoute
   '/webinar/tamil': typeof WebinarTamilRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
+  '/api/public/upi-bank-credit': typeof ApiPublicUpiBankCreditRoute
   '/api/public/webinar-sync': typeof ApiPublicWebinarSyncRoute
   '/webinar/english/paid': typeof WebinarEnglishPaidRoute
   '/webinar/tamil/paid': typeof WebinarTamilPaidRoute
@@ -168,6 +176,7 @@ export interface FileRoutesById {
   '/webinar_/english': typeof WebinarEnglishRoute
   '/webinar_/tamil': typeof WebinarTamilRoute
   '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
+  '/api/public/upi-bank-credit': typeof ApiPublicUpiBankCreditRoute
   '/api/public/webinar-sync': typeof ApiPublicWebinarSyncRoute
   '/webinar_/english_/paid': typeof WebinarEnglishPaidRoute
   '/webinar_/tamil_/paid': typeof WebinarTamilPaidRoute
@@ -189,6 +198,7 @@ export interface FileRouteTypes {
     | '/webinar/english'
     | '/webinar/tamil'
     | '/api/public/razorpay-webhook'
+    | '/api/public/upi-bank-credit'
     | '/api/public/webinar-sync'
     | '/webinar/english/paid'
     | '/webinar/tamil/paid'
@@ -208,6 +218,7 @@ export interface FileRouteTypes {
     | '/webinar/english'
     | '/webinar/tamil'
     | '/api/public/razorpay-webhook'
+    | '/api/public/upi-bank-credit'
     | '/api/public/webinar-sync'
     | '/webinar/english/paid'
     | '/webinar/tamil/paid'
@@ -227,6 +238,7 @@ export interface FileRouteTypes {
     | '/webinar_/english'
     | '/webinar_/tamil'
     | '/api/public/razorpay-webhook'
+    | '/api/public/upi-bank-credit'
     | '/api/public/webinar-sync'
     | '/webinar_/english_/paid'
     | '/webinar_/tamil_/paid'
@@ -247,6 +259,7 @@ export interface RootRouteChildren {
   WebinarEnglishRoute: typeof WebinarEnglishRoute
   WebinarTamilRoute: typeof WebinarTamilRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
+  ApiPublicUpiBankCreditRoute: typeof ApiPublicUpiBankCreditRoute
   ApiPublicWebinarSyncRoute: typeof ApiPublicWebinarSyncRoute
   WebinarEnglishPaidRoute: typeof WebinarEnglishPaidRoute
   WebinarTamilPaidRoute: typeof WebinarTamilPaidRoute
@@ -340,6 +353,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicRazorpayWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/upi-bank-credit': {
+      id: '/api/public/upi-bank-credit'
+      path: '/api/public/upi-bank-credit'
+      fullPath: '/api/public/upi-bank-credit'
+      preLoaderRoute: typeof ApiPublicUpiBankCreditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/webinar-sync': {
       id: '/api/public/webinar-sync'
       path: '/api/public/webinar-sync'
@@ -391,6 +411,7 @@ const rootRouteChildren: RootRouteChildren = {
   WebinarEnglishRoute: WebinarEnglishRoute,
   WebinarTamilRoute: WebinarTamilRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
+  ApiPublicUpiBankCreditRoute: ApiPublicUpiBankCreditRoute,
   ApiPublicWebinarSyncRoute: ApiPublicWebinarSyncRoute,
   WebinarEnglishPaidRoute: WebinarEnglishPaidRoute,
   WebinarTamilPaidRoute: WebinarTamilPaidRoute,

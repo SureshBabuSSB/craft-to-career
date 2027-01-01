@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const testRecordKind = z.enum(["call_request", "private_invite", "enrollment", "webinar", "paid_webinar"]);
+const testRecordKind = z.enum(["call_request", "private_invite", "enrollment", "webinar", "paid_webinar", "upi_submission"]);
 
 export type TestRecordKind = z.infer<typeof testRecordKind>;
 
@@ -12,6 +12,7 @@ const tableForKind: Record<TestRecordKind, string> = {
   enrollment: "enrollments",
   webinar: "webinar_registrations",
   paid_webinar: "paid_webinar_registrations",
+  upi_submission: "upi_payment_submissions",
 };
 
 /**

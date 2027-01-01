@@ -13,6 +13,7 @@ import { WelcomeDeliveries } from "@/components/admin/WelcomeDeliveries";
 import { Enrollments } from "@/components/admin/Enrollments";
 import { WebinarEmails } from "@/components/admin/WebinarEmails";
 import { PaidWebinarAdmin } from "@/components/admin/PaidWebinarAdmin";
+import { PaymentsUpiAdmin } from "@/components/admin/PaymentsUpiAdmin";
 import { CallInviteDialog } from "@/components/admin/CallInviteDialog";
 import { CreatePaymentModal } from "@/components/admin/CreatePaymentModal";
 import { DeleteTestButton, ShowTestToggle, TestEntryBadge } from "@/components/admin/TestEntryControls";
@@ -95,7 +96,7 @@ function SignIn() {
   );
 }
 
-const tabs = [["coupons", "Discount codes"], ["webinar", "Webinar"], ["pricing", "Course pricing"], ["seats", "Webinar seats"], ["webinar-emails", "Webinar emails"], ["paid-webinar", "Paid Webinar (₹99)"], ["banner", "Announcement"], ["calls", "1:1 call requests"], ["enrollments", "Enrollments"], ["welcome", "Welcome emails"]] as const;
+const tabs = [["coupons", "Discount codes"], ["webinar", "Webinar"], ["pricing", "Course pricing"], ["payments", "Payments & UPI"], ["seats", "Webinar seats"], ["webinar-emails", "Webinar emails"], ["paid-webinar", "Paid Webinar (₹99)"], ["banner", "Announcement"], ["calls", "1:1 call requests"], ["enrollments", "Enrollments"], ["welcome", "Welcome emails"]] as const;
 function Dashboard() {
   const [tab, setTab] = useState<(typeof tabs)[number][0]>("coupons");
   return (
@@ -104,7 +105,7 @@ function Dashboard() {
         {tabs.map(([k, l]) => <Button variant="ghost" key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`h-9 rounded-lg px-3 text-sm font-medium ${tab === k ? "bg-ink text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>{l}</Button>)}
       </div>
       <div className="mt-4">
-        {tab === "coupons" ? <Coupons /> : tab === "webinar" ? <WebinarSection /> : tab === "pricing" ? <PricingSection /> : tab === "seats" ? <SeatsSection /> : tab === "webinar-emails" ? <WebinarEmails /> : tab === "paid-webinar" ? <PaidWebinarAdmin /> : tab === "calls" ? <CallRequests onOpenCouponsTab={() => setTab("coupons")} /> : tab === "enrollments" ? <Enrollments /> : tab === "welcome" ? <WelcomeDeliveries /> : <BannerSection />}
+        {tab === "coupons" ? <Coupons /> : tab === "webinar" ? <WebinarSection /> : tab === "pricing" ? <PricingSection /> : tab === "payments" ? <PaymentsUpiAdmin /> : tab === "seats" ? <SeatsSection /> : tab === "webinar-emails" ? <WebinarEmails /> : tab === "paid-webinar" ? <PaidWebinarAdmin /> : tab === "calls" ? <CallRequests onOpenCouponsTab={() => setTab("coupons")} /> : tab === "enrollments" ? <Enrollments /> : tab === "welcome" ? <WelcomeDeliveries /> : <BannerSection />}
       </div>
     </div>
   );
