@@ -146,6 +146,9 @@ export function CallInviteDialog({
                 required
                 className="mt-1 w-full rounded-md border border-border bg-card p-3 text-sm leading-relaxed outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
+              <span className="mt-1 block text-[11px] font-normal text-muted-foreground">
+                Tip: Wrap words in **double asterisks** to bold them, and start lines with &quot;- &quot; for bullets.
+              </span>
             </label>
 
             {error && (

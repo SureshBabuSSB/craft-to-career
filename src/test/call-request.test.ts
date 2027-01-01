@@ -100,7 +100,7 @@ describe("15-min 1:1 Google Meet invite email", () => {
     expect(badLink.success).toBe(false);
   });
 
-  it("formats escaped HTML welcome message with schedule and Meet CTA", () => {
+  it("includes logo, bold highlights, bullet list, exact phone numbers, and escapes HTML", () => {
     const mail = callInviteEmail({
       callId: "871d1cac-b495-4855-9b8d-d39587867597",
       name: "Dhanush",
@@ -108,11 +108,23 @@ describe("15-min 1:1 Google Meet invite email", () => {
       schedule: "Tomorrow, 4:00 PM IST",
       meetLink: "https://meet.google.com/abc-defg-hij",
       subject: "Your 15-Min 1:1 Call with Craft to Career",
-      message: "Hi Dhanush,\n<b>Welcome</b> to your call!",
+      message: "Hi **Dhanush**,\n\n- Review **goals**\n- <b>Welcome</b> to your call!",
     });
     expect(mail.text).toContain("https://meet.google.com/abc-defg-hij");
     expect(mail.text).toContain("Tomorrow, 4:00 PM IST");
+    expect(mail.text).toContain("Hi Dhanush,");
+    expect(mail.text).not.toContain("**");
+    expect(mail.text).toContain("+91 7639568280");
+    expect(mail.text).toContain("+91 9043892915");
+    expect(mail.text).not.toContain("9600327023");
+    expect(mail.html).toContain("https://crafttocareer.site/images/signature-logo.png");
+    expect(mail.html).toContain("<strong>Dhanush</strong>");
+    expect(mail.html).toContain("<ul");
+    expect(mail.html).toContain("<strong>goals</strong>");
     expect(mail.html).toContain("&lt;b&gt;Welcome&lt;/b&gt;");
     expect(mail.html).toContain("Join Google Meet (15 Mins)");
+    expect(mail.html).toContain("https://wa.me/917639568280");
+    expect(mail.html).toContain("tel:+919043892915");
+    expect(mail.html).not.toContain("9600327023");
   });
 });

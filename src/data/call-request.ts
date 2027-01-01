@@ -2,6 +2,12 @@ import { z } from "zod";
 import { MEET_LINK } from "@/lib/webinar-meet";
 
 export const callBackgrounds = ["Student", "Working Designer", "Career Switcher"] as const;
+export const callContactNumbers = {
+  primary: "+91 7639568280",
+  primaryDigits: "917639568280",
+  alternate: "+91 9043892915",
+  alternateDigits: "919043892915",
+} as const;
 const formulaStart = /^[=+\-@\t\r]/;
 
 const emailField = z
@@ -71,16 +77,16 @@ export function callLeadRow(req: CallRequest, leadId: string, submittedAt: strin
 export function defaultCallInviteMessage(name: string): string {
   const first = name.trim().split(/\s+/)[0] || "there";
   return [
-    `Hi ${first},`,
+    `Hi **${first}**,`,
     "",
-    "Thank you for booking a 1:1 mentoring call with Craft to Career! We are excited to connect with you.",
+    "Thank you for booking a **1:1 mentoring call** with **Craft to Career**! We are excited to connect with you.",
     "",
-    "During our 15-minute session, we will:",
-    "- Understand your current background and design career goals",
-    "- Walk through how our UI/UX + AI Design program works",
-    "- Answer your questions and suggest your best next step",
+    "During our **15-minute session**, we will:",
+    "- Understand your current background and **design career goals**",
+    "- Walk through how our **UI/UX + AI Design program** works",
+    "- Answer your questions and suggest your **best next step**",
     "",
-    "Please join using the Google Meet link below a couple of minutes early. If you need to reschedule, just reply to this email or message us on WhatsApp.",
+    "Please join using the Google Meet link below **2 minutes early**. If you need to reschedule, just reply to this email or message us on **WhatsApp**.",
     "",
     "Looking forward to speaking with you!",
   ].join("\n");
