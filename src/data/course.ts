@@ -92,3 +92,24 @@ export const testimonials = [
   { name: "Sridevi", role: "UI Designer (Returning After Career Gap)", photo: srideviFace, quote: "Coming back after a career gap, I had lost my confidence as a UI designer. Craft to Career helped me truly understand why UX thinking and design systems matter - not just screens. Today, I feel confident articulating my design decisions and cracking product design interviews." },
   { name: "Karthik", role: "Career Switcher (Ex-Animator to UI/UX Designer)", photo: karthikPhoto, quote: "Joining the Craft to Career Communication Program gave me total clarity on how to present myself. Instead of generic templates, I learned how to structure my case studies through proper storytelling and refine my resume so I can confidently explain my design decisions in interviews." },
 ];
+
+export type VideoTestimonial = {
+  id: string;
+  name: string;
+  role: string;
+  photo: string;
+  initials: string;
+  hasVideo: boolean;
+  /** Add an MP4/WebM path (e.g. /videos/naren.mp4) when ready. */
+  videoUrl: string;
+};
+
+// 5-card curved fan: 3 upcoming story slots flanking Naren (center 1st) and Sridevi (2nd).
+// Array order maps directly to visual arc positions [-2, -1, 0 (Center), +1, +2].
+export const videoTestimonials: readonly VideoTestimonial[] = [
+  { id: "upcoming-1", name: "Cohort Story 03", role: "Product Design Track · Recording Soon", photo: "", initials: "03", hasVideo: false, videoUrl: "" },
+  { id: "upcoming-2", name: "Cohort Story 04", role: "Career Switcher · Recording Soon", photo: "", initials: "04", hasVideo: false, videoUrl: "" },
+  { id: "naren", name: "Naren", role: "UI/UX Design Intern · LB Elite Travels", photo: narenPhoto, initials: "N", hasVideo: true, videoUrl: "/videos/naren-feedback.mp4" },
+  { id: "sridevi", name: "Sridevi", role: "Independent UX Designer · Freelancer", photo: srideviPhoto, initials: "S", hasVideo: true, videoUrl: "/videos/sridevi-feedback.mp4" },
+  { id: "upcoming-3", name: "Cohort Story 05", role: "UI/UX + AI Cohort · Recording Soon", photo: "", initials: "05", hasVideo: false, videoUrl: "" },
+];
