@@ -3,11 +3,12 @@ import { linkIsPaid, paidReceiptNumber, type PaidTrack, type PaidCheckoutInput, 
 import { razorpay } from "./payments.server";
 import { sheets, istTimestamp } from "./integrations.server";
 import { sheetSafe } from "./safe-values";
+import { buildTestRef, isTestLeadName } from "./test-lead";
 
 type Link = { id: string; short_url: string; status: string; amount_paid?: number; payments?: { payment_id: string; status: string }[] | null };
 const PAID_TAB = "Paid Leads";
 const HEADERS = ["Timestamp", "Name", "WhatsApp", "Email", "Background", "Language", "Amount (Rs.)", "Payment ID", "Status", "Session"];
-const COLS = "id,track,name,email,whatsapp_e164,background,amount_paise,payment_status,razorpay_payment_link_id,razorpay_payment_url,razorpay_payment_id,sheet_synced,confirmation_email_sent_at";
+const COLS = "id,track,name,email,whatsapp_e164,background,amount_paise,payment_status,razorpay_payment_link_id,razorpay_payment_url,razorpay_payment_id,sheet_synced,confirmation_email_sent_at,is_test,receipt_number" as "id,track,name,email,whatsapp_e164,background,amount_paise,payment_status,razorpay_payment_link_id,razorpay_payment_url,razorpay_payment_id,sheet_synced,confirmation_email_sent_at";
 const lang = (t: string) => (t === "tamil" ? "Tamil" : "English");
 
 async function admin() {
@@ -20,8 +21,8 @@ export async function startPaidCheckout(data: PaidCheckoutInput, pricePaise: num
   const { data: existing } = await db.from("paid_webinar_registrations").select("id,payment_status,razorpay_payment_url,amount_paise").eq("request_id", data.requestId).maybeSingle();
   if (existing?.payment_status === "paid") return { paymentUrl: `${origin}/webinar/${data.track}/paid?payment=${existing.id}` };
   if (existing?.payment_status === "initiated" && existing.razorpay_payment_url && existing.amount_paise === pricePaise) return { paymentUrl: existing.razorpay_payment_url };
-  const row = { request_id: data.requestId, track: data.track, name: data.name, whatsapp_e164: `${data.countryCode}${data.phone}`, email: data.email.toLowerCase(), background: data.background, payment_status: "initiated", amount_paise: pricePaise };
-  const { data: saved, error } = await db.from("paid_webinar_registrations").upsert(row, { onConflict: "request_id" }).select("id").single();
+  const row = { request_id: data.requestId, track: data.track, name: data.name, whatsapp_e164: `${data.countryCode}${data.phone}`, email: data.email.toLowerCase(), background: data.background, payment_status: "initiated", amount_paise: pricePaise, is_test: isTestLeadName(data.name) };
+  const { data: saved, error } = await db.from("paid_webinar_registrations").upsert(row as never, { onConflict: "request_id" }).select("id").single();
   if (error || !saved) throw new Error("Unable to save your details. Please try again.");
   let link: Link;
   try {
@@ -43,7 +44,8 @@ export async function startPaidCheckout(data: PaidCheckoutInput, pricePaise: num
   return { paymentUrl: link.short_url };
 }
 
-async function addToSheet(r: { id: string; track: string; name: string; email: string; whatsapp_e164: string; background: string; amount_paise: number; razorpay_payment_id: string | null }, session: string) {
+async function addToSheet(r: { id: string; track: string; name: string; email: string; whatsapp_e164: string; background: string; amount_paise: number; razorpay_payment_id: string | null; is_test?: boolean }, session: string) {
+  if (r.is_test || isTestLeadName(r.name)) return;
   const db = await admin();
   const { data: claimed } = await db.from("paid_webinar_registrations").update({ sheet_synced: true }).eq("id", r.id).eq("sheet_synced", false).select("id").maybeSingle();
   if (!claimed) return;
@@ -66,13 +68,17 @@ async function addToSheet(r: { id: string; track: string; name: string; email: s
 async function sendConfirmation(r: { id: string; track: string; name: string; email: string }, s: { webinar_date_label: string; sunday_followup_label: string; paid_whatsapp_group_url: string }) {
   const db = await admin();
   const { data: claimed } = await db.from("paid_webinar_registrations").update({ confirmation_email_sent_at: new Date().toISOString(), email_error: null }).eq("id", r.id).is("confirmation_email_sent_at", null)
-    .select("whatsapp_e164,amount_paise,razorpay_payment_id,paid_at,receipt_no,receipt_fy").maybeSingle();
+    .select("whatsapp_e164,amount_paise,razorpay_payment_id,paid_at,receipt_no,receipt_fy,is_test,receipt_number" as "whatsapp_e164,amount_paise,razorpay_payment_id,paid_at,receipt_no,receipt_fy").maybeSingle();
   if (!claimed) return;
   try {
-    if (!claimed.receipt_no || !claimed.receipt_fy) throw new Error("Receipt number is missing");
+    const claimedExtra = claimed as typeof claimed & { is_test?: boolean; receipt_number?: string | null };
+    const isTest = Boolean(claimedExtra.is_test) || isTestLeadName(r.name);
+    if (!isTest && (!claimed.receipt_no || !claimed.receipt_fy)) throw new Error("Receipt number is missing");
     const [{ paidWebinarConfirmEmail }, { emailMime }, { gmailHeaders, sendGmail }, { welcomeReceiptPdf }, { receiptRupees }] = await Promise.all([import("./webinar-email"), import("./welcome-email"), import("./gmail.server"), import("./welcome-pdf.server"), import("./receipt-format")]);
     const amount = claimed.amount_paise / 100;
-    const receiptNo = paidReceiptNumber(claimed.receipt_no, claimed.receipt_fy);
+    const receiptNo = isTest
+      ? (claimedExtra.receipt_number ?? buildTestRef("CTC-TEST-PW"))
+      : paidReceiptNumber(claimed.receipt_no!, claimed.receipt_fy!);
     const title = `Craft to Career Paid Live Webinar (${lang(r.track)})`;
     // Same receipt layout the course students get, worded for a webinar ticket.
     const pdf = await welcomeReceiptPdf({

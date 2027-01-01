@@ -8,18 +8,20 @@ import { courseTitles } from '@/data/course';
 import { getAdminEnrollments, regenerateEnrollmentBalanceLink } from '@/lib/admin-enrollments.functions';
 import { balanceReminderLink, enrollmentPaymentSummary, isBalanceOverdue, reminderNotes } from '@/lib/admin-enrollments';
 import type { EnrollmentFilters } from '@/lib/admin-enrollments.server';
+import { isTestLeadName } from '@/lib/test-lead';
 import { field } from './SiteSections';
+import { DeleteTestButton, ShowTestToggle, TestEntryBadge } from './TestEntryControls';
 
 const money = (value: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value);
 const date = (value: string) => `${new Date(value).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST`;
 
 export function Enrollments() {
-  const [filters, setFilters] = useState<EnrollmentFilters>({ page: 0, course: 'all', payment: 'paid' });
+  const [filters, setFilters] = useState<EnrollmentFilters>({ page: 0, course: 'all', payment: 'paid', showTest: false });
   const fetchEnrollments = useServerFn(getAdminEnrollments);
   const query = useQuery({ queryKey: ['admin-enrollments', filters], queryFn: () => fetchEnrollments({ data: filters }) });
   const pages = Math.max(1, Math.ceil((query.data?.total ?? 0) / 25));
   return <section aria-label="Course enrollments" className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Enrollments</h2><Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}><RefreshCw className={query.isFetching ? 'animate-spin' : ''} />Refresh</Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Enrollments</h2><div className="flex flex-wrap items-center gap-2"><ShowTestToggle checked={Boolean(filters.showTest)} onChange={(showTest) => setFilters({ ...filters, page: 0, showTest })} /><Button variant="outline" className="min-h-[44px]" disabled={query.isFetching} onClick={() => void query.refetch()}><RefreshCw strokeWidth={1.5} className={query.isFetching ? 'animate-spin' : ''} />Refresh</Button></div></div>
     <div className="grid gap-3 sm:grid-cols-3">{([['total', 'Total enrolled'], ['comm', courseTitles.comm], ['uiux', courseTitles.uiux]] as const).map(([key, label]) => <div key={key} className="border-b border-border py-3"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold">{query.data?.counts[key] ?? (query.isPending ? '…' : 0)}</p></div>)}</div>
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="text-sm">Course<select className={`${field} mt-1`} value={filters.course} onChange={e => setFilters({ ...filters, page: 0, course: e.target.value === 'comm' ? 'comm' : e.target.value === 'uiux' ? 'uiux' : 'all' })}><option value="all">All courses</option><option value="comm">{courseTitles.comm}</option><option value="uiux">{courseTitles.uiux}</option></select></label>
@@ -29,8 +31,9 @@ export function Enrollments() {
       const payment = enrollmentPaymentSummary(row.total, row.amount_paid);
       const payments = [...row.payments].sort((a, b) => a.paid_at.localeCompare(b.paid_at));
       const firstPayment = payments[0];
+      const isTestRow = Boolean((row as { is_test?: boolean }).is_test) || isTestLeadName(row.name);
       return <li key={row.id} className="rounded-lg border border-border bg-card p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><h3 className="break-words font-semibold">{row.name}</h3><p className="mt-1 text-sm">{row.course === 'comm' ? courseTitles.comm : courseTitles.uiux}</p></div><span className={`rounded-md px-2 py-1 text-xs font-medium ${payment.status === 'Paid in full' ? 'bg-accent text-accent-foreground' : 'bg-secondary text-muted-foreground'}`}>{payment.status}</span></div>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="break-words font-semibold">{row.name}</h3>{isTestRow && <TestEntryBadge />}</div><p className="mt-1 text-sm">{row.course === 'comm' ? courseTitles.comm : courseTitles.uiux}</p></div><div className="flex flex-wrap items-center gap-2"><span className={`rounded-md px-2 py-1 text-xs font-medium ${payment.status === 'Paid in full' ? 'bg-accent text-accent-foreground' : 'bg-secondary text-muted-foreground'}`}>{payment.status}</span>{isTestRow && <DeleteTestButton kind="enrollment" id={row.id} name={row.name} onDeleted={() => void query.refetch()} />}</div></div>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm"><a className="min-w-0 break-all text-muted-foreground hover:text-foreground" href={`mailto:${row.email}`}>{row.email}</a><a className="text-muted-foreground hover:text-foreground" href={`tel:${row.phone}`}>{row.phone}</a></div>
         <p className="mt-2 text-xs text-muted-foreground">{firstPayment ? `Enrolled: ${date(firstPayment.paid_at)}` : `Registered: ${date(row.created_at)}`}</p>
         <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-3 sm:grid-cols-4">{[['Program fee', row.total], ['Discount', row.discount], ['Paid', row.amount_paid], ['Balance', payment.balance]].map(([label, value]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 text-sm font-semibold">{money(Number(value))}</dd></div>)}</dl>

@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { courseTitles, type CourseKey } from "@/data/course";
 import { toWhatsapp } from "./integrations.server";
 import { financialYear, paymentKind, receiptNumber, receiptTotals, referenceCode, type Receipt } from "./receipt";
+import { buildTestRef, isTestLeadName } from "./test-lead";
 
 const API = "https://api.razorpay.com/v1";
 
@@ -139,7 +140,8 @@ export async function recordLinkPayment(linkId: string, paymentId: string, origi
   if (enr.status !== status || enr.amount_paid !== paid) {
     await supabaseAdmin.from("enrollments").update({ status, amount_paid: paid, updated_at: new Date().toISOString() }).eq("id", enr.id);
   }
-  if (enr.coupon_id) {
+  const enrIsTest = Boolean((enr as { is_test?: boolean }).is_test) || isTestLeadName(enr.name);
+  if (enr.coupon_id && !enrIsTest) {
     await supabaseAdmin.from("coupon_redemptions").upsert({ coupon_id: enr.coupon_id, email: enr.email, enrollment_id: enr.id }, { onConflict: "enrollment_id", ignoreDuplicates: true });
   }
 
@@ -165,19 +167,20 @@ export async function recordLinkPayment(linkId: string, paymentId: string, origi
     if (!enr) return null;
   }
 
-  // The student's receipt number is assigned by the database on their first confirmed payment.
-  if (enr.receipt_no == null) {
+  // The student's receipt number is assigned by the database on their first confirmed payment (skipped for TEST rows).
+  if (!enrIsTest && enr.receipt_no == null) {
     ({ data: enr } = await load());
     if (!enr) return null;
   }
-  if (enr.receipt_no == null) throw new Error("Receipt number missing for enrollment");
+  if (!enrIsTest && enr.receipt_no == null) throw new Error("Receipt number missing for enrollment");
 
   const index = payments.findIndex((p) => p.razorpay_payment_id === paymentId);
   const row = payments[index];
   if (!row) return null;
   const t = receiptTotals(enr.total, payments.map((p) => p.amount), index);
+  const testReceiptNo = (enr as { receipt_number?: string | null }).receipt_number ?? `${buildTestRef("CTC-TEST")}-${row.kind === "reservation" ? "R" : "F"}`;
   const receipt: Receipt = {
-    receiptNo: receiptNumber(enr.receipt_no, enr.receipt_fy ?? financialYear(new Date(row.paid_at)), row.kind as Receipt["kind"]),
+    receiptNo: enrIsTest ? testReceiptNo : receiptNumber(enr.receipt_no!, enr.receipt_fy ?? financialYear(new Date(row.paid_at)), row.kind as Receipt["kind"]),
     kind: row.kind as Receipt["kind"],
     paidAt: row.paid_at,
     name: enr.name,

@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 
 export const getAdminEnrollments = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ page: z.number().int().min(0).max(100000), course: z.enum(['all', 'uiux', 'comm']), payment: z.enum(['paid', 'unpaid', 'all']) }).parse(input))
+  .inputValidator((input: unknown) => z.object({ page: z.number().int().min(0).max(100000), course: z.enum(['all', 'uiux', 'comm']), payment: z.enum(['paid', 'unpaid', 'all']), showTest: z.boolean().optional().default(false) }).parse(input))
   .handler(async ({ data, context }) => {
     const { listAdminEnrollments } = await import('./admin-enrollments.server');
     return listAdminEnrollments(context.supabase, context.userId, data);

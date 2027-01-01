@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,7 +14,12 @@ import { Enrollments } from "@/components/admin/Enrollments";
 import { WebinarEmails } from "@/components/admin/WebinarEmails";
 import { PaidWebinarAdmin } from "@/components/admin/PaidWebinarAdmin";
 import { CallInviteDialog } from "@/components/admin/CallInviteDialog";
-import { Mail } from "lucide-react";
+import { CreatePaymentModal } from "@/components/admin/CreatePaymentModal";
+import { DeleteTestButton, ShowTestToggle, TestEntryBadge } from "@/components/admin/TestEntryControls";
+import { listCallInvitesAdmin } from "@/lib/private-invites.functions";
+import type { AdminInviteSummary } from "@/lib/private-invites";
+import { isTestLeadName } from "@/lib/test-lead";
+import { CreditCard, Mail } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
   validateSearch: (q: Record<string, unknown>): { paidTrack?: string; paidFilter?: string; paidPage?: number } => ({
@@ -98,60 +104,126 @@ function Dashboard() {
         {tabs.map(([k, l]) => <Button variant="ghost" key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`h-9 rounded-lg px-3 text-sm font-medium ${tab === k ? "bg-ink text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>{l}</Button>)}
       </div>
       <div className="mt-4">
-        {tab === "coupons" ? <Coupons /> : tab === "webinar" ? <WebinarSection /> : tab === "pricing" ? <PricingSection /> : tab === "seats" ? <SeatsSection /> : tab === "webinar-emails" ? <WebinarEmails /> : tab === "paid-webinar" ? <PaidWebinarAdmin /> : tab === "calls" ? <CallRequests /> : tab === "enrollments" ? <Enrollments /> : tab === "welcome" ? <WelcomeDeliveries /> : <BannerSection />}
+        {tab === "coupons" ? <Coupons /> : tab === "webinar" ? <WebinarSection /> : tab === "pricing" ? <PricingSection /> : tab === "seats" ? <SeatsSection /> : tab === "webinar-emails" ? <WebinarEmails /> : tab === "paid-webinar" ? <PaidWebinarAdmin /> : tab === "calls" ? <CallRequests onOpenCouponsTab={() => setTab("coupons")} /> : tab === "enrollments" ? <Enrollments /> : tab === "welcome" ? <WelcomeDeliveries /> : <BannerSection />}
       </div>
     </div>
   );
 }
 
-type CallRow = { id: string; name: string; phone: string; background: string; created_at: string; email?: string | null };
-function CallRequests() {
+type CallRow = { id: string; name: string; phone: string; background: string; created_at: string; email?: string | null; is_test?: boolean };
+function invitePillStyle(status: AdminInviteSummary["effectiveStatus"]) {
+  if (status === "pending") return "border-[#F97316]/40 bg-[#FFF7ED] text-[#111827]";
+  if (status === "paid") return "border-[#111827]/25 bg-[#FAF7F2] text-[#111827]";
+  return "border-[#EFEAE2] bg-[#FAF7F2] text-[#4B5563]";
+}
+function invitePillLabel(inv: AdminInviteSummary) {
+  if (inv.effectiveStatus === "pending") return "Link Pending";
+  if (inv.effectiveStatus === "paid") return inv.receipt_number ? `Paid · ${inv.receipt_number}` : "Paid";
+  if (inv.effectiveStatus === "revoked") return "Revoked";
+  return "Expired";
+}
+function CallRequests({ onOpenCouponsTab }: { onOpenCouponsTab: () => void }) {
   const [list, setList] = useState<CallRow[]>([]);
+  const [showTest, setShowTest] = useState(false);
   const [inviteLead, setInviteLead] = useState<CallRow | null>(null);
+  const [paymentLead, setPaymentLead] = useState<CallRow | null>(null);
   const [sentTo, setSentTo] = useState<Record<string, string>>({});
-  useEffect(() => {
-    supabase.from("call_requests").select("*").order("created_at", { ascending: false }).then(({ data, error }) => { if (error) toast.error(error.message); else setList(data ?? []); });
-  }, []);
-  if (!list.length) return <p className="rounded-xl bg-card p-5 text-muted-foreground">No call requests yet.</p>;
+  const [invitesByLead, setInvitesByLead] = useState<Record<string, AdminInviteSummary>>({});
+  const fetchInvites = useServerFn(listCallInvitesAdmin);
+  const fetchInvitesRef = useRef(fetchInvites);
+  fetchInvitesRef.current = fetchInvites;
+  const loadCalls = useCallback(() => {
+    let q = supabase.from("call_requests").select("*").order("created_at", { ascending: false });
+    if (!showTest) q = q.eq("is_test" as never, false as never);
+    q.then(({ data, error }) => { if (error) toast.error(error.message); else setList((data ?? []) as CallRow[]); });
+    fetchInvitesRef.current({ data: { showTest } }).then((rows) => {
+      const map: Record<string, AdminInviteSummary> = {};
+      for (const inv of rows) {
+        if (inv.call_request_id && !map[inv.call_request_id]) map[inv.call_request_id] = inv;
+      }
+      setInvitesByLead(map);
+    }).catch(() => {});
+  }, [showTest]);
+  useEffect(() => { loadCalls(); }, [loadCalls]);
   return (
-    <>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">{list.length} call requests</p>
+        <ShowTestToggle checked={showTest} onChange={setShowTest} />
+      </div>
+      {!list.length ? <p className="rounded-xl bg-card p-5 text-muted-foreground">No call requests yet.</p> : (
       <ul className="space-y-2">
-        {list.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card p-4">
-            <div className="min-w-0">
-              <p className="font-semibold">{r.name}</p>
-              <p className="text-sm text-muted-foreground">
-                {r.background} - {new Date(r.created_at).toLocaleString("en-IN")}
-                {r.email ? ` - ${r.email}` : ""}
-              </p>
-              {sentTo[r.id] && (
-                <p className="mt-1 text-xs font-medium text-primary-strong">
-                  15-min invite sent to {sentTo[r.id]}
+        {list.map((r) => {
+          const latestInvite = invitesByLead[r.id] ?? null;
+          const isTestRow = Boolean(r.is_test) || isTestLeadName(r.name);
+          return (
+            <li key={r.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-card p-4">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold">{r.name}</p>
+                  {isTestRow && <TestEntryBadge />}
+                  {latestInvite && (
+                    <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${invitePillStyle(latestInvite.effectiveStatus)}`}>
+                      {invitePillLabel(latestInvite)}
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {r.background} · {new Date(r.created_at).toLocaleString("en-IN")}
+                  {r.email ? ` · ${r.email}` : ""}
                 </p>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <a href={`https://wa.me/${r.phone.replace("+", "")}`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary-strong underline">{r.phone}</a>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setInviteLead(r)}
-                className="h-9 gap-1.5 rounded-lg"
-              >
-                <Mail className="size-4" aria-hidden />
-                {sentTo[r.id] ? "Resend Email" : "Send Email"}
-              </Button>
-            </div>
-          </li>
-        ))}
+                {sentTo[r.id] && (
+                  <p className="mt-1 text-xs font-medium text-primary-strong">
+                    15-min invite sent to {sentTo[r.id]}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <a href={`https://wa.me/${r.phone.replace("+", "")}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center px-2 text-sm font-medium text-primary-strong underline">{r.phone}</a>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setInviteLead(r)}
+                  className="min-h-[44px] shrink-0 gap-2 whitespace-nowrap rounded-lg px-3.5"
+                >
+                  <Mail strokeWidth={1.5} className="size-4" aria-hidden />
+                  <span>{sentTo[r.id] ? "Resend Email" : "Send Email"}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setPaymentLead(r)}
+                  className="min-h-[44px] shrink-0 gap-2 whitespace-nowrap rounded-lg px-3.5"
+                >
+                  <CreditCard strokeWidth={1.5} className="size-4" aria-hidden />
+                  <span>Create Payment</span>
+                </Button>
+                {isTestRow && (
+                  <DeleteTestButton kind="call_request" id={r.id} name={r.name} onDeleted={loadCalls} />
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ul>
+      )}
       <CallInviteDialog
         lead={inviteLead}
         onClose={() => setInviteLead(null)}
         onSent={(callId, toEmail) => setSentTo((prev) => ({ ...prev, [callId]: toEmail }))}
       />
-    </>
+      <CreatePaymentModal
+        lead={paymentLead}
+        existingInvite={paymentLead ? (invitesByLead[paymentLead.id] ?? null) : null}
+        onClose={() => setPaymentLead(null)}
+        onOpenCouponsTab={onOpenCouponsTab}
+        onInviteUpdated={(inv) => {
+          if (inv.call_request_id) {
+            setInvitesByLead((prev) => ({ ...prev, [inv.call_request_id!]: inv }));
+          }
+        }}
+      />
+    </div>
   );
 }
 

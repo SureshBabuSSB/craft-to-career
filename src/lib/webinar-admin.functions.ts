@@ -17,10 +17,10 @@ export const sendWebinarUpdate = createServerFn({ method: 'POST' })
 
 export const getWebinarAttendees = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ language: lang }).parse(d))
+  .inputValidator((d: unknown) => z.object({ language: lang, showTest: z.boolean().optional().default(false) }).parse(d))
   .handler(async ({ data, context }) => {
     const { listWebinarAttendees } = await import('./webinar-email.server');
-    return listWebinarAttendees(context.supabase, context.userId, data.language);
+    return listWebinarAttendees(context.supabase, context.userId, data.language, data.showTest);
   });
 
 export const sendWebinarMeetLink = createServerFn({ method: 'POST' })

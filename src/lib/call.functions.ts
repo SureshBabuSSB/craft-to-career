@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { callInviteSchema, callLeadRow, callRequestSchema, nextLeadId, type CallRequest } from "@/data/call-request";
+import { buildTestRef, isTestLeadName } from "./test-lead";
 
 /** Adds the request to the CRM sheet's Leads tab with the next Lead ID and returns it. */
 async function addCallLead(req: CallRequest, submittedAt: string): Promise<string> {
@@ -31,15 +32,20 @@ export const requestCall = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { istTimestamp } = await import("./integrations.server");
+    const isTest = isTestLeadName(data.name);
     const { data: inserted, error } = await supabaseAdmin
       .from("call_requests")
-      .insert({ name: data.name, email: data.email ?? null, phone: `+91${data.phone}`, background: data.background })
+      .insert({ name: data.name, email: data.email ?? null, phone: `+91${data.phone}`, background: data.background, is_test: isTest } as never)
       .select("id")
       .single();
     if (error) { console.error("call request failed", error); return { ok: false }; }
     const submittedAt = istTimestamp();
     let leadId: string | undefined;
-    try { leadId = await addCallLead(data, submittedAt); } catch (e) { console.error("call lead sheet copy failed", e); }
+    if (isTest) {
+      leadId = buildTestRef("TEST-LEAD");
+    } else {
+      try { leadId = await addCallLead(data, submittedAt); } catch (e) { console.error("call lead sheet copy failed", e); }
+    }
     try {
       await notifyCallRequest({ id: inserted?.id ?? crypto.randomUUID(), req: data, submittedAt, leadId });
     } catch (e) { console.error("call request email alert failed", e); }

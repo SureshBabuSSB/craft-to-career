@@ -44,7 +44,7 @@ function useSettings(lang: Lang = "English") {
     const { data, error } = await supabase.from("webinar_settings").select("*").eq("id", rowId(lang)).single();
     if (error) { toast.error(error.message); return; }
     setS(data as Settings);
-    let q = supabase.from("webinar_registrations").select("id", { count: "exact", head: true }).eq("webinar_date", data.webinar_date).eq("status", "Registered");
+    let q = supabase.from("webinar_registrations").select("id", { count: "exact", head: true }).eq("webinar_date", data.webinar_date).eq("status", "Registered").eq("is_test" as never, false as never);
     q = lang === "Tamil" ? q.eq("ad_language", "Tamil") : q.or("ad_language.is.null,ad_language.neq.Tamil");
     const { count } = await q;
     setRegistered(count ?? 0);

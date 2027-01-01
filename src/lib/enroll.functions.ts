@@ -4,6 +4,7 @@ import { z } from "zod";
 import { checkoutSummary, courseTitles, type CourseKey } from "@/data/course";
 import { postToAppsScript, toWhatsapp } from "./integrations.server";
 import { sheetSafe, startsLikeFormula, trustedOrigin } from "./safe-values";
+import { isTestLeadName } from "./test-lead";
 
 const input = z.object({
   course: z.enum(["uiux", "comm"]),
@@ -59,17 +60,20 @@ export const startEnrollment = createServerFn({ method: "POST" })
       });
     } catch (e) { console.error(e); return { ok: false, error: "We couldn't open the payment page. Please try again." }; }
 
+    const isTest = isTestLeadName(data.name);
     const { error } = await supabaseAdmin.from("enrollments").insert({
       id, course, name: data.name, email: data.email.toLowerCase(), phone: data.phone, coupon_id: couponId, discount: sum.couponApplied ? discount : 0, total: sum.total, reservation: sum.payToday,
-      payment_link_id: link.id, payment_link_url: link.short_url,
-    });
+      payment_link_id: link.id, payment_link_url: link.short_url, is_test: isTest,
+    } as never);
     if (error) { console.error("enrollment insert failed", error); return { ok: false, error: "Something went wrong. Please try again." }; }
 
-    // Pre-record the lead in the CRM sheet.
-    await postToAppsScript(process.env["APPS_SCRIPT_WEB_APP_URL"], {
-      type: "enrollment", enrollmentId: id, name: sheetSafe(data.name), email: data.email, whatsapp: toWhatsapp(data.phone), course: courseTitles[course],
-      totalFee: sum.total, payToday: sum.payToday, balance: sum.balance, discountCode: code ?? "", discount: sum.couponApplied ? discount : 0, status: "Payment Pending", source: "Website - Checkout",
-    });
+    // Pre-record non-test leads in the CRM sheet.
+    if (!isTest) {
+      await postToAppsScript(process.env["APPS_SCRIPT_WEB_APP_URL"], {
+        type: "enrollment", enrollmentId: id, name: sheetSafe(data.name), email: data.email, whatsapp: toWhatsapp(data.phone), course: courseTitles[course],
+        totalFee: sum.total, payToday: sum.payToday, balance: sum.balance, discountCode: code ?? "", discount: sum.couponApplied ? discount : 0, status: "Payment Pending", source: "Website - Checkout",
+      });
+    }
     return { ok: true, url: link.short_url };
   });
 

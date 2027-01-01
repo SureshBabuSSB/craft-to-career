@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getPaidWebinarAdmin, savePaidWebinar } from "@/lib/paid-webinar.functions";
 import { PaidWebinarEmails } from "./PaidWebinarEmails";
 import { paidSettingsSchema, type PaidSettings, type PaidTrack } from "@/lib/paid-webinar";
+import { isTestLeadName } from "@/lib/test-lead";
+import { DeleteTestButton, ShowTestToggle, TestEntryBadge } from "./TestEntryControls";
 import {
   Select,
   SelectTrigger,
@@ -26,13 +28,14 @@ const api = getRouteApi("/admin");
 export function PaidWebinarAdmin() {
   const search = api.useSearch();
   const navigate = api.useNavigate();
+  const [showTest, setShowTest] = useState(false);
   const track: PaidTrack = search.paidTrack === "english" ? "english" : "tamil";
   const filter = filters.find((f) => f === search.paidFilter) ?? "all";
   const page = Math.max(0, Math.min(10000, Math.floor(search.paidPage ?? 0)));
   const read = useServerFn(getPaidWebinarAdmin);
   const query = useQuery({
-    queryKey: ["paid-webinar-admin", track, page, filter],
-    queryFn: () => read({ data: { track, page, filter } }),
+    queryKey: ["paid-webinar-admin", track, page, filter, showTest],
+    queryFn: () => read({ data: { track, page, filter, showTest } }),
     refetchInterval: 30000,
   });
   return (
@@ -51,7 +54,13 @@ export function PaidWebinarAdmin() {
       </div>
       <PaidWebinarEmails />
       <section className="rounded-xl border border-border bg-card p-5">
-        <h3 className="font-semibold">Recent paid webinar registrations</h3>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-semibold">Recent paid webinar registrations</h3>
+          <ShowTestToggle checked={showTest} onChange={(next) => {
+            setShowTest(next);
+            navigate({ search: (prev) => ({ ...prev, paidPage: 0 }) });
+          }} />
+        </div>
         <div className="my-4 flex flex-wrap gap-3">
           <Select
             value={track}
@@ -104,7 +113,7 @@ export function PaidWebinarAdmin() {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr>
-                  {["Name", "Contact", "Background", "Status", "CRM copy"].map((t) => (
+                  {["Name", "Contact", "Background", "Status", "CRM copy", ...(showTest ? ["Actions"] : [])].map((t) => (
                     <th key={t} className="border-b border-border p-3">
                       {t}
                     </th>
@@ -112,9 +121,16 @@ export function PaidWebinarAdmin() {
                 </tr>
               </thead>
               <tbody>
-                {query.data?.rows.map((r) => (
+                {query.data?.rows.map((r) => {
+                  const isTestRow = Boolean((r as { is_test?: boolean }).is_test) || isTestLeadName(r.name);
+                  return (
                   <tr key={r.id}>
-                    <td className="border-b border-border p-3">{r.name}</td>
+                    <td className="border-b border-border p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>{r.name}</span>
+                        {isTestRow && <TestEntryBadge />}
+                      </div>
+                    </td>
                     <td className="border-b border-border p-3">
                       <span className="block">{r.email}</span>
                       {r.whatsapp_e164}
@@ -128,8 +144,16 @@ export function PaidWebinarAdmin() {
                           ? "Pending"
                           : "Not paid"}
                     </td>
+                    {showTest && (
+                      <td className="border-b border-border p-3">
+                        {isTestRow && (
+                          <DeleteTestButton kind="paid_webinar" id={r.id} name={r.name} onDeleted={() => void query.refetch()} />
+                        )}
+                      </td>
+                    )}
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

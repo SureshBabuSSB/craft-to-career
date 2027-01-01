@@ -14,7 +14,8 @@ export async function readPublicPaid(track: PaidTrack) {
     .from("paid_webinar_registrations")
     .select("id", { count: "exact", head: true })
     .eq("track", track)
-    .eq("payment_status", "paid");
+    .eq("payment_status", "paid")
+    .eq("is_test" as never, false as never);
   if (countError) throw new Error("Unable to load seat availability.");
   return publicPaidSettings(
     data as PaidSettings,
@@ -28,6 +29,7 @@ export async function readPaidAdmin(
   track: PaidTrack,
   page: number,
   filter: string,
+  showTest = false,
 ) {
   await requireWelcomeAdmin(client, userId);
   const { data: settings, error: settingsError } = await client
@@ -36,14 +38,15 @@ export async function readPaidAdmin(
     .eq("track", track)
     .single();
   if (settingsError) throw new Error("Unable to load paid webinar settings.");
+  const cols =
+    "id,track,name,email,whatsapp_e164,background,payment_status,amount_paise,created_at,sheet_synced,abandoned_email_sent_at,is_test" as
+      "id,track,name,email,whatsapp_e164,background,payment_status,amount_paise,created_at,sheet_synced,abandoned_email_sent_at";
   let query = client
     .from("paid_webinar_registrations")
-    .select(
-      "id,track,name,email,whatsapp_e164,background,payment_status,amount_paise,created_at,sheet_synced,abandoned_email_sent_at",
-      { count: "exact" },
-    )
+    .select(cols, { count: "exact" })
     .eq("track", track);
   if (filter !== "all") query = query.eq("payment_status", filter);
+  if (!showTest) query = query.eq("is_test" as never, false as never);
   const {
     data: rows,
     count,
@@ -57,7 +60,8 @@ export async function readPaidAdmin(
     .from("paid_webinar_registrations")
     .select("id", { count: "exact", head: true })
     .eq("track", track)
-    .eq("payment_status", "paid");
+    .eq("payment_status", "paid")
+    .eq("is_test" as never, false as never);
   if (countError) throw new Error("Unable to load paid seat count.");
   const verifiedPaidCount = paidCount ?? 0;
   const parsed = settings as PaidSettings;

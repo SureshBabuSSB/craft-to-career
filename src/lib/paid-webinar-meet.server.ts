@@ -16,7 +16,7 @@ export async function listPaidAttendees(client: SupabaseClient<Database>, userId
   const { data: s, error: se } = await client.from('paid_webinar_settings').select('session_start').eq('track', track).single();
   if (se) throw new Error('Unable to load paid webinar timing.');
   const { data: rows, error } = await client.from('paid_webinar_registrations').select('id,name,email,whatsapp_e164,paid_at,confirmation_email_sent_at,email_error,receipt_no,receipt_fy')
-    .eq('track', track).eq('payment_status', 'paid').order('paid_at', { ascending: false }).order('id').limit(1000);
+    .eq('track', track).eq('payment_status', 'paid').eq('is_test' as never, false as never).order('paid_at', { ascending: false }).order('id').limit(1000);
   if (error) throw new Error('Unable to load paid attendees.');
   const { data: deliveries, error: de } = await client.from('paid_webinar_meet_deliveries').select('registration_id,status,send_at,meet_link,note,error,resend,sent_at').eq('track', track).order('created_at', { ascending: false }).limit(1000);
   if (de) throw new Error('Unable to load Meet email statuses.');

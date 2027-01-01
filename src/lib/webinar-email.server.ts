@@ -6,6 +6,7 @@ import { gmailHeaders, sendGmail } from './gmail.server';
 import { emailMime } from './welcome-email';
 import { webinarGreetingEmail } from './webinar-email';
 import { requireWelcomeAdmin } from './welcome-admin.server';
+import { isTestLeadName } from './test-lead';
 
 type Lang = 'English' | 'Tamil';
 export async function sessionInfo(lang: Lang) {
@@ -32,12 +33,15 @@ export async function sendWebinarGreeting(id: string) {
   }
 }
 
-export async function listWebinarAttendees(client: SupabaseClient<Database>, userId: string, language: Lang) {
+export async function listWebinarAttendees(client: SupabaseClient<Database>, userId: string, language: Lang, showTest = false) {
   await requireWelcomeAdmin(client, userId);
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const { data: s } = await supabaseAdmin.from('webinar_settings').select('webinar_date,start_time').eq('id', language === 'Tamil' ? 2 : 1).maybeSingle();
-  const { data, error } = await client.from('webinar_registrations').select('id, name, email, phone, status, webinar_date, created_at, greeting_sent_at, meet_sent_at, email_error')
-    .eq('ad_language', language).order('created_at', { ascending: false }).limit(1000);
+  const cols = 'id, name, email, phone, status, webinar_date, created_at, greeting_sent_at, meet_sent_at, email_error, is_test' as 'id, name, email, phone, status, webinar_date, created_at, greeting_sent_at, meet_sent_at, email_error';
+  let attendeeQuery = client.from('webinar_registrations').select(cols)
+    .eq('ad_language', language);
+  if (!showTest) attendeeQuery = attendeeQuery.eq('is_test' as never, false as never);
+  const { data, error } = await attendeeQuery.order('created_at', { ascending: false }).limit(1000);
   if (error) throw new Error('Unable to load webinar sign-ups');
   const { data: deliveries, error: deliveryError } = await client.from('webinar_meet_deliveries').select('registration_id,status,send_at,meet_link,note,error,resend,sent_at').eq('language',language).eq('webinar_date',s?.webinar_date ?? '').order('created_at',{ascending:false});
   if (deliveryError) throw new Error('Unable to load reminder statuses');
@@ -97,7 +101,8 @@ export async function addManualWebinarAttendee(
       webinar_date: s.webinar_date,
       ad_language: i.language,
       source: 'Admin Manual',
-    })
+      is_test: isTestLeadName(name),
+    } as never)
     .select('id, name, email')
     .single();
   if (ie || !created) throw new Error('Unable to add attendee.');

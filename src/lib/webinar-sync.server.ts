@@ -1,5 +1,6 @@
 import { istTimestamp, postToAppsScript, sheets, toWhatsapp } from "./integrations.server";
 import { sheetSafe } from "./safe-values";
+import { isTestLeadName } from "./test-lead";
 
 // A sign-up can be copied to the sheet once, shortly after it was made.
 const SYNC_WINDOW_MS = 15 * 60 * 1000;
@@ -53,8 +54,9 @@ export async function syncWebinarLeadToSheet(data: { date: string; phone: string
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: row, error } = await supabaseAdmin.from("webinar_registrations").update({ sheet_synced_at: new Date().toISOString(), sync_token: null })
     .eq("phone", toWhatsapp(data.phone)).eq("webinar_date", data.date).eq("sync_token", data.token).is("sheet_synced_at", null).gte("created_at", new Date(Date.now() - SYNC_WINDOW_MS).toISOString())
-    .select("id, name, email, profile, source, ad_language, status").maybeSingle();
+    .select("id, name, email, profile, source, ad_language, status, is_test" as "id, name, email, profile, source, ad_language, status").maybeSingle();
   if (error || !row) { if (error) console.error("claiming sign-up for sheet failed", error); return { ok: false }; }
+  if ((row as { is_test?: boolean }).is_test || isTestLeadName(row.name)) return { ok: true };
   const source = row.source ?? "Website";
   const language = row.ad_language ?? "English";
   const background = row.profile ?? "";

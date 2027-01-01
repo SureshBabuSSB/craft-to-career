@@ -57,6 +57,89 @@ export const commModules: Module[] = [
   { duration: "Week 8", title: "HR Negotiation & Offer Closing", description: "Master final HR discussions, salary negotiation and a smooth start in your design role.", lessons: ["2026 market salary benchmarks", "HR round & gap framing mastery", "Offer evaluation & negotiation playbook"], milestone: "Offer Evaluation & Closing Playbook" },
 ];
 
+export type MentorshipStep = { title: string; subtitle: string; points: readonly string[] };
+
+// Six adaptive steps for the private 1:1 Mentorship 8-week (48-day) track.
+export const mentorshipSteps: readonly MentorshipStep[] = [
+  {
+    title: "Step 1: Goal & Skill Baseline Call",
+    subtitle: "Week 1 · 1:1 Call",
+    points: [
+      "Assess current UI/UX foundation, tool comfort, and real skill gaps",
+      "Clarify target role, timeline, and learning priorities on a private call",
+    ],
+  },
+  {
+    title: "Step 2: Custom 48-Day Roadmap",
+    subtitle: "Week 1 · Blueprint",
+    points: [
+      "Build a personalized curriculum specifically tailored to your goals",
+      "Combine UI/UX fundamentals, AI workflows, Design Systems, or Career Communication as needed",
+    ],
+  },
+  {
+    title: "Step 3: Private 1:1 Live Sessions",
+    subtitle: "Weeks 1 to 8 · Private Room",
+    points: [
+      "Dedicated live room with only you and your mentor",
+      "Move at a focused pace with zero batch crowd or distractions",
+    ],
+  },
+  {
+    title: "Step 4: Adaptive Weekly Updates",
+    subtitle: "Ongoing · Flexible Plan",
+    points: [
+      "Curriculum updates dynamically based on your weekly progress",
+      "Direct support for real blockers, Figma files, and practical assignments",
+    ],
+  },
+  {
+    title: "Step 5: Portfolio, Case Study & AI Polish",
+    subtitle: "Weeks 5 to 7 · Hands-On",
+    points: [
+      "Direct critique on your projects and decision-led case study structure",
+      "Practical AI workflow guidance and ATS resume refinement on your work",
+    ],
+  },
+  {
+    title: "Step 6: Interview Defense & Final Sign-Off",
+    subtitle: "Week 8 · Career Ready",
+    points: [
+      "Focused mock interviews, critique defense, and tough Q&A practice",
+      "Clear post-program action plan to apply and interview with confidence",
+    ],
+  },
+];
+
+export const mentorshipIncluded: readonly string[] = [
+  "Custom curriculum built after a 1:1 call",
+  "Private room with only you and your mentor",
+  "8 weeks across 48 guided learning days",
+  "Roadmap updated dynamically as you progress",
+  "Direct Figma, portfolio & AI workflow reviews",
+  "Tailored interview prep & live feedback",
+  "Zero batch crowd, full mentor focus",
+];
+
+export const mentorshipPlanCard = {
+  heading: "How Your 1:1 Plan Works",
+  description: "Built for 1 learner at a time across 48 guided days (8 weeks). Topics adapt after your initial call.",
+  steps: ["01 Goal Call", "02 Custom 48-Day Roadmap", "03 Confirm & Start 1:1"],
+} as const;
+
+export const mentorshipPricing = {
+  fee: 23999,
+  eyebrow: "Private 1:1 mentorship · 8 Weeks",
+  smallLabel: "Fixed 1:1 fee",
+  subLabel: "48 guided days · 1 learner only",
+  infoNote: "Starts with a goal mapping call to design your custom roadmap.",
+  trackTitle: "1:1 Personalized Mentorship",
+  ctaLabel: "Book 1:1 Plan Call",
+  primaryHelper: "Start with a 15-min goal call. Custom roadmap sent before kickoff.",
+  secondaryCtaLabel: "Enroll in 1:1 Plan",
+  microcopy: "Fixed ₹23,999 fee · Private payment link sent after fit call.",
+} as const;
+
 export const courseVideoUrl = ""; // set the course introduction video URL (mp4)
 export const enrollUrl = "#enroll";
 export type CourseKey = "uiux" | "comm";

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as EnrollRouteImport } from './routes/enroll'
 import { Route as ReceiptPreviewRouteImport } from './routes/receipt-preview'
 import { Route as ResumingFileRouteImport } from './routes/resuming-file'
 import { Route as SendingFileRouteImport } from './routes/sending-file'
@@ -39,6 +40,11 @@ const AdminRoute = AdminRouteImport.update({
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnrollRoute = EnrollRouteImport.update({
+  id: '/enroll',
+  path: '/enroll',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReceiptPreviewRoute = ReceiptPreviewRouteImport.update({
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
+  '/enroll': typeof EnrollRoute
   '/receipt-preview': typeof ReceiptPreviewRoute
   '/resuming-file': typeof ResumingFileRoute
   '/sending-file': typeof SendingFileRoute
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
+  '/enroll': typeof EnrollRoute
   '/receipt-preview': typeof ReceiptPreviewRoute
   '/resuming-file': typeof ResumingFileRoute
   '/sending-file': typeof SendingFileRoute
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/checkout': typeof CheckoutRoute
+  '/enroll': typeof EnrollRoute
   '/receipt-preview': typeof ReceiptPreviewRoute
   '/resuming-file': typeof ResumingFileRoute
   '/sending-file': typeof SendingFileRoute
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/checkout'
+    | '/enroll'
     | '/receipt-preview'
     | '/resuming-file'
     | '/sending-file'
@@ -189,6 +199,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/checkout'
+    | '/enroll'
     | '/receipt-preview'
     | '/resuming-file'
     | '/sending-file'
@@ -207,6 +218,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/checkout'
+    | '/enroll'
     | '/receipt-preview'
     | '/resuming-file'
     | '/sending-file'
@@ -226,6 +238,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   CheckoutRoute: typeof CheckoutRoute
+  EnrollRoute: typeof EnrollRoute
   ReceiptPreviewRoute: typeof ReceiptPreviewRoute
   ResumingFileRoute: typeof ResumingFileRoute
   SendingFileRoute: typeof SendingFileRoute
@@ -262,6 +275,13 @@ declare module '@tanstack/react-router' {
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/enroll': {
+      id: '/enroll'
+      path: '/enroll'
+      fullPath: '/enroll'
+      preLoaderRoute: typeof EnrollRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/receipt-preview': {
@@ -362,6 +382,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   CheckoutRoute: CheckoutRoute,
+  EnrollRoute: EnrollRoute,
   ReceiptPreviewRoute: ReceiptPreviewRoute,
   ResumingFileRoute: ResumingFileRoute,
   SendingFileRoute: SendingFileRoute,

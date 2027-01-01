@@ -14,6 +14,7 @@ export async function listWelcomeDeliveries(client: SupabaseClient<Database>, us
   await requireWelcomeAdmin(client, userId);
   const { data, error, count } = await client.from('enrollments')
     .select('id,name,email,course,amount_paid,created_at,delivery:enrollment_welcome_emails(status,last_error,message_id,updated_at)', { count: 'exact' })
+    .eq('is_test' as never, false as never)
     .order('created_at', { ascending: false }).order('id').range(page * 25, page * 25 + 24);
   if (error) throw new Error('Unable to load welcome email deliveries');
   return { rows: (data ?? []).map(row => ({

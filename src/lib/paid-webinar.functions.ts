@@ -79,12 +79,13 @@ export const getPaidWebinarAdmin = createServerFn({ method: "POST" })
         track: paidTrack,
         page: z.number().int().min(0).max(10000),
         filter: z.enum(["all", "paid", "initiated", "abandoned", "failed", "waitlist"]),
+        showTest: z.boolean().optional().default(false),
       })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { readPaidAdmin } = await import("./paid-webinar.server");
-    return readPaidAdmin(context.supabase, context.userId, data.track, data.page, data.filter);
+    return readPaidAdmin(context.supabase, context.userId, data.track, data.page, data.filter, data.showTest);
   });
 export const savePaidWebinar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

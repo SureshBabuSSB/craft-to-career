@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { addWebinarAttendee, getWebinarAttendees, sendWebinarMeetLink, sendWebinarUpdate } from '@/lib/webinar-admin.functions';
 import { MEET_LINK } from '@/lib/webinar-meet';
 import { canResendMeet, deliveryEligible, formatSendTime, MEET_SELECTION_LIMIT, webinarSendTime } from '@/lib/webinar-delivery';
+import { isTestLeadName } from '@/lib/test-lead';
+import { DeleteTestButton, ShowTestToggle, TestEntryBadge } from './TestEntryControls';
 
 type Lang = 'English' | 'Tamil';
 type Who = 'upcoming' | 'all';
@@ -28,11 +30,12 @@ export function WebinarEmails() {
   const [manualName, setManualName] = useState('');
   const [manualEmail, setManualEmail] = useState('');
   const [addingManual, setAddingManual] = useState(false);
+  const [showTest, setShowTest] = useState(false);
   const fetchList = useServerFn(getWebinarAttendees);
   const send = useServerFn(sendWebinarMeetLink);
   const sendUpdate = useServerFn(sendWebinarUpdate);
   const addAttendee = useServerFn(addWebinarAttendee);
-  const query = useQuery({ queryKey: ['admin-webinar-attendees', language], queryFn: () => fetchList({ data: { language } }) });
+  const query = useQuery({ queryKey: ['admin-webinar-attendees', language, showTest], queryFn: () => fetchList({ data: { language, showTest } }) });
   useEffect(() => {
     const latest = query.data?.deliveries[0];
     setMeetLink(latest?.meet_link ?? ''); setNote(latest?.note ?? '');
@@ -148,7 +151,10 @@ export function WebinarEmails() {
   return <section aria-label="Webinar emails" className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-lg font-semibold">Webinar emails</h2><p className="text-sm text-muted-foreground">Schedule the Meet reminder, or send a separate update about timing, cancellation or another reminder. Only selected people receive emails.</p></div>
-      <Button variant="outline" size="sm" onClick={() => void query.refetch()}><RefreshCw className="mr-1 size-4" />Refresh</Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <ShowTestToggle checked={showTest} onChange={(next) => { setShowTest(next); setPicked(new Set()); }} />
+        <Button variant="outline" className="min-h-[44px]" onClick={() => void query.refetch()}><RefreshCw strokeWidth={1.5} className="mr-1 size-4" />Refresh</Button>
+      </div>
     </div>
     <div className="flex flex-wrap gap-2">
       {(['Tamil', 'English'] as const).map(l => <button key={l} type="button" disabled={sending} className={tab(language === l)} onClick={() => { setLanguage(l); setPicked(new Set()); setUpdateRequest(null); setUpdateResult(''); }}>{l}</button>)}
@@ -192,21 +198,24 @@ export function WebinarEmails() {
       <table className="w-full min-w-[640px] text-sm">
         <thead className="bg-secondary text-left"><tr>
           <th className="p-3"><input type="checkbox" aria-label="Select eligible attendees" disabled={sending || !withEmail.length} checked={allOn} onChange={() => { setUpdateRequest(null); setPicked(allOn ? new Set() : new Set(withEmail.slice(0,selectionLimit).map(r => r.id))); }} /></th>
-          <th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">WhatsApp</th><th className="p-3">Webinar</th><th className="p-3">Emails</th>
+          <th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">WhatsApp</th><th className="p-3">Webinar</th><th className="p-3">Emails</th>{showTest ? <th className="p-3">Actions</th> : null}
         </tr></thead>
         <tbody>
-          {query.isLoading ? <tr><td colSpan={6} className="p-4 text-muted-foreground">Loading…</td></tr>
-            : !rows.length ? <tr><td colSpan={6} className="p-4 text-muted-foreground">No sign-ups yet.</td></tr>
-            : rows.map(r => <tr key={r.id} className="border-t border-border">
+          {query.isLoading ? <tr><td colSpan={showTest ? 7 : 6} className="p-4 text-muted-foreground">Loading…</td></tr>
+            : !rows.length ? <tr><td colSpan={showTest ? 7 : 6} className="p-4 text-muted-foreground">No sign-ups yet.</td></tr>
+            : rows.map(r => {
+              const isTestRow = Boolean((r as { is_test?: boolean }).is_test) || isTestLeadName(r.name);
+              return <tr key={r.id} className="border-t border-border">
               <td className="p-3"><input type="checkbox" aria-label={`Select ${r.name}`} disabled={sending || !canPick(r)} checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></td>
-              <td className="p-3 font-medium">{r.name}<div className="text-xs text-muted-foreground">{r.status}</div></td>
+              <td className="p-3 font-medium"><div className="flex flex-wrap items-center gap-2"><span>{r.name}</span>{isTestRow && <TestEntryBadge />}</div><div className="text-xs text-muted-foreground">{r.status}</div></td>
               <td className="p-3">{r.email ?? <span className="text-muted-foreground">No email</span>}</td>
               <td className="p-3">{r.phone}</td>
               <td className="p-3">{r.webinar_date}</td>
               {updates.get(r.id) ? <td className="p-3 text-xs">{r.meet_sent_at ? <div>Meet link sent</div> : <div>Meet reminder: {deliveries.get(r.id)?.status ?? 'Not sent'}</div>}<div>Latest listed update: {updates.get(r.id)?.status}</div><div className="text-muted-foreground">{updates.get(r.id)?.subject}</div>{resendCell(r)}</td> :
               <td className="p-3 text-xs">{r.greeting_sent_at ? 'Thank-you sent' : 'Not sent'}{r.meet_sent_at || deliveries.get(r.id)?.status === 'sent' ? <div className="font-semibold text-primary-strong">Meet link sent</div> : deliveries.get(r.id) ? <div>{deliveries.get(r.id)?.status === 'scheduled' ? `Scheduled: ${formatSendTime(deliveries.get(r.id)!.send_at)}` : deliveries.get(r.id)?.status === 'pending' ? 'Scheduling not confirmed' : deliveries.get(r.id)?.status === 'uncertain' ? 'Delivery uncertain. Check Gmail before retrying.' : deliveries.get(r.id)?.status}</div> : null}{r.email_error || deliveries.get(r.id)?.error ? <div className="text-destructive">{deliveries.get(r.id)?.error ?? 'Last send failed'}</div> : null}{resendCell(r)}</td>
               }
-            </tr>)}
+              {showTest ? <td className="p-3">{isTestRow ? <DeleteTestButton kind="webinar" id={r.id} name={r.name} onDeleted={() => void query.refetch()} /> : null}</td> : null}
+            </tr>; })}
         </tbody>
       </table>
     </div>
