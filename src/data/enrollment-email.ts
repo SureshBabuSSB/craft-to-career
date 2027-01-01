@@ -4,5 +4,5 @@ export const enrollmentEmailBenefits = {
   linkedinDetailsUrl: "https://premium.linkedin.com/cx/24/12/partner-benefits-prospects",
   paradevCode: "BFCM2026",
   supportEmail: "support.crafttocareer@gmail.com",
-  whatsapp: "+91 9600327023",
+  whatsapp: "+91 7639568280",
 };
